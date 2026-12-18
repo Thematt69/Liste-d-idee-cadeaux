@@ -4,6 +4,10 @@
 
 ## État observé et preuves
 
+**Revue du 5 novembre 2026 :** [bilan actualisé](verification-backlog-2026-11-05.md) après validation du plan complet. Environnement fictif Docker repris, vrais tests MariaDB/concurrence et TLS local sous PHP 8.2.35 ; configuration privée R8, T14 et T15 implémentés localement. Les secrets ne sont plus nécessaires dans le code courant, mais l’historique et les expositions imposent une rotation coordonnée. T0/T7 distant/T8 et les capacités LWS restent ouverts ; les paragraphes datés ci-dessous conservent les états historiques.
+
+**Complément de la même revue :** spécifications T16 établies après décisions utilisateur (archives et effacement futur strictement ciblé à six mois, images, signalement d’une idée, PWA sans hors ligne/Push). Aucun moteur d’effacement implémenté. T17 ajoute le diagnostic privé et l’adaptateur SDK Sentry désactivé, avec transports factices ; projet hébergé existant, région/configuration et activation encore à valider. Aucune donnée envoyée au projet Sentry.
+
 **Revue du 4 novembre 2026 :** le [bilan du backlog](verification-backlog-2026-11-04.md) complète cet état avec les preuves, corrections et validations restantes de T0 à T12. Il ne conclut pas à une clôture globale. Les reliquats locaux T1/T4 et les écritures de listes T2/T11 ont été corrigés et font partie d'un test reproductible sans service réel.
 
 L'utilisateur a demandé l'implémentation du plan puis le passage aux incréments suivants. Les commits ci-dessous attestent de correctifs présents dans le dépôt local. Ils ne prouvent ni leur déploiement, ni le passage de tests fonctionnels ou SQL. Les validations syntaxiques rapportées dans les échanges restent distinctes de ces tests.
@@ -36,14 +40,14 @@ Ces exclusions portent sur les transferts futurs et n'effacent pas les anciennes
 | Cible | Validation à fournir et action suivante |
 | --- | --- |
 | Branche `main` | Vérifier une règle imposant PR, revue humaine et le contrôle `Validate PHP syntax`, ainsi que les droits de contournement. Le YAML seul ne configure pas ces règles. |
-| Environnement protégé | Configurer et vérifier un environnement `production` avec restriction à `main` et approbateurs, selon les possibilités du dépôt, puis le référencer dans le job de déploiement. Ajouter son nom au YAML sans règles effectives ne garantit pas la revue. |
+| Environnement protégé | Le job référence désormais `production` et exige `T13_DEPLOY_READY=true`. Configurer et vérifier restriction à `main` et approbateurs avant activation ; le nom dans le YAML ne garantit pas la revue. |
 | Secrets GitHub | Vérifier accès minimaux, emplacement des secrets FTP et contrôle des secrets du dépôt ; préparer la rotation séparément. |
-| Références d'actions et image | Vérifier les SHA des versions d'actions auprès des dépôts officiels puis les épingler selon les [recommandations GitHub](https://docs.github.com/en/actions/reference/security/secure-use) ; envisager le digest de l'image PHP avec une procédure de mise à jour. Les tags actuels ne sont pas des références immuables. |
-| Transport LWS | Confirmer FTPS, port et chaîne de certificat avant de modifier `protocol`/`security`. Le workflow ne spécifie actuellement pas FTPS ; son transport reste à sécuriser. |
+| Références d'actions et runtime | Actions désormais épinglées à des commits officiels vérifiés ; Composer 2.11.1 et PHP 8.2.35 configurés en CI. Vérifier l'exécution distante et la maintenance de ces références selon les [recommandations GitHub](https://docs.github.com/en/actions/reference/security/secure-use). |
+| Transport LWS | FTPS explicite et certificat strict préparés dans le YAML ; confirmer le port 21 et la chaîne du serveur lors d'un essai autorisé avant activation. Aucune connexion LWS effectuée. |
 | Fichiers web et maintenance | Inventorier document root, fichiers internes déjà présents, règles héritées et cron ; supprimer les anciens appels de purge. Une exclusion FTP n'est pas un contrôle HTTP. |
 | Préservation | Confirmer sauvegardes, intégrité, restauration isolée et procédure tenant compte des écritures intervenues après sauvegarde. |
 
-Les [protections d'environnements GitHub](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments) peuvent imposer une approbation et limiter les branches ; leur configuration distante n'a pas été consultée ni modifiée ici. Le déploiement automatique sur push vers `main` reste présent : ne pas considérer la revue comme techniquement imposée avant vérification de ces règles.
+Les [protections d'environnements GitHub](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments) peuvent imposer une approbation et limiter les branches ; leur configuration distante n'a pas été consultée ni modifiée ici. Depuis T13, le déploiement sur `main` exige aussi `T13_DEPLOY_READY=true`. Ne pas considérer la revue comme techniquement imposée avant vérification de ces règles.
 
 ## Validation et retour arrière de cet incrément
 
@@ -94,3 +98,11 @@ La demande de poursuivre le backlog avec vérification des tâches précédentes
 Le test `tools/tests/security_regressions.py` passe 53 scénarios de contrôleurs et les contrôles CSRF/HTML/URL avec PDO factice, sans connexion SQL ou mail. Les scénarios de session et d'authentification de T9 ont été rejoués ; les 29 fichiers PHP passent le lint sous PHP 8.5.11. Le pilote MySQL est disponible, mais Docker n'est pas accessible depuis ce terminal et le précédent export SQL n'est plus disponible au chemin fourni.
 
 Le [bilan](verification-backlog-2026-11-04.md) sépare code vérifié, contrôles simulés et validations distantes/SQL restantes. T0, T6 et T8 ne sont pas déclarés terminés ; les moteurs transactionnels, contraintes et deux connexions MariaDB concurrentes restent à valider avant déploiement. Aucun mécanisme de purge n'est réintroduit.
+
+## Complément du 4 novembre 2026 — Outillage T13
+
+Composer/PSR-4, PHPUnit, PHPStan et style progressif sont préparés avec dépendances verrouillées pour PHP 8.2.35. La déconnexion est la route pilote ; un jeton vide est refusé tant dans son validateur objet que dans le helper historique, et les tests contrôlent leur parité. Les 9 tests PHPUnit/18 assertions, 53 scénarios contrôleurs et essais d'artefact/déconnexion passent localement, ainsi que lint, analyse et style.
+
+La CI installe depuis le verrou, exécute les contrôles sur la version PHP cible et prépare un artefact limité aux fichiers applicatifs avec autoload `--no-dev`. Le job FTPS strict dépend de l'environnement `production` et de `T13_DEPLOY_READY=true` après validation T8/R8. Le constructeur n'a été exécuté que sur un arbre fictif sans secrets ; aucune copie du bootstrap réel vers un artefact ni action d'hébergement.
+
+Voir [l'outillage T13](outillage-t13.md) pour installation, extensions locales dédiées, limites, activation et retour arrière. Les vérifications réelles de FTPS, configuration privée, sauvegardes, règles GitHub et PHP/MariaDB d'hébergement demeurent ouvertes.

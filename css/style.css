@@ -339,3 +339,100 @@ main:focus:not(:focus-visible) {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Tokens and components for the list pilot; existing pages keep their layout. */
+:root {
+  --app-space-sm: 0.75rem;
+  --app-space-md: 1.25rem;
+  --app-space-lg: 2rem;
+  --app-radius-card: 1.25rem;
+}
+
+.lists-page {
+  max-width: 72rem;
+  padding-block: var(--app-space-md);
+}
+
+.lists-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--app-space-md);
+  margin-bottom: var(--app-space-lg);
+}
+
+.lists-eyebrow {
+  color: var(--bs-primary-text-emphasis);
+  font-weight: 600;
+  margin-bottom: var(--app-space-sm);
+}
+
+.lists-count {
+  background: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+  border-radius: 2rem;
+  padding: 0.5rem 1rem;
+  white-space: nowrap;
+}
+
+.lists-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-sm);
+  margin-bottom: var(--app-space-lg);
+}
+
+.lists-actions .btn {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
+}
+
+.list-summary {
+  background: var(--app-card-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--app-radius-card);
+}
+
+.list-summary .card-body {
+  padding: var(--app-space-md);
+}
+
+.list-summary-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: var(--app-space-md);
+  border-radius: 1rem;
+  background: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+  font-size: 1.5rem;
+}
+
+.list-summary-title,
+.list-summary p {
+  overflow-wrap: anywhere;
+}
+
+.list-summary-title {
+  margin-bottom: var(--app-space-sm);
+}
+
+.lists-empty {
+  padding: var(--app-space-lg);
+  text-align: center;
+  border: 1px dashed var(--bs-border-color);
+  border-radius: var(--app-radius-card);
+  background: var(--app-card-bg);
+}
+
+@media (max-width: 35.999rem) {
+  .lists-actions .btn {
+    width: 100%;
+  }
+}

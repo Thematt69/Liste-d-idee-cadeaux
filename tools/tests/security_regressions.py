@@ -24,6 +24,7 @@ $_SESSION = array('id_compte' => $config['user'] ?? 1);
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_POST = $config['post'];
 $_GET = $config['get'] ?? array();
+function app_report_error($error, $code) { return str_repeat('f',32); }
 class TestPDO extends PDO {
     public $data;
     public $before;
@@ -49,7 +50,7 @@ class TestPDO extends PDO {
                 101 => array('id_liste' => 10, 'buy_from' => null, 'is_buy' => 0, 'deleted_to' => null),
                 102 => array('id_liste' => 20, 'buy_from' => null, 'is_buy' => 0, 'deleted_to' => null)));
         $hash = password_hash('fixture-password', PASSWORD_BCRYPT, array('cost' => 4));
-        foreach (array(1 => 'membre', 2 => 'admin', 3 => 'admin', 4 => 'admin', 5 => 'membre', 6 => 'membre') as $id => $role) {
+        foreach (array(1 => 'client', 2 => 'admin', 3 => 'admin', 4 => 'admin', 5 => 'client', 6 => 'client') as $id => $role) {
             $this->data['accounts'][$id] = array('id' => $id, 'fonction' => $role, 'deleted_to' => $id === 4 ? '2020-01-01' : null,
                 'motdepasse' => $hash, 'mail' => 'user' . $id . '@example.invalid', 'prenom' => 'Before', 'nom' => 'Before');
         }
@@ -171,7 +172,7 @@ class TestPDO extends PDO {
             foreach ($this->data['lists'] as $list) {
                 if ($list['lien_partage'] === $p[1] && $list['deleted_to'] === null) {
                     $right = $this->right($p[0], $list['id']);
-                    return $right ? array(array('droit' => $right['type'])) : array();
+                    return $right && $this->active($p[0]) ? array(array('droit' => $right['type'], 'id_liste' => $list['id'])) : array();
                 }
             }
             return array();
@@ -218,7 +219,7 @@ def run_checks():
         (directory / "session.php").write_bytes((ROOT / "scripts/session/index.php").read_bytes())
         (directory / "csrf.php").write_bytes((ROOT / "scripts/csrf/index.php").read_bytes())
         # Only the pure helper section is copied, never the PDO configuration.
-        verifier = (ROOT / "scripts/verif/index.php").read_text(encoding="utf-8")
+        verifier = (ROOT / "scripts/output/index.php").read_text(encoding="utf-8")
         helpers = verifier[verifier.index("/// Helper: decode stored HTML"):]
         assert "new PDO" not in helpers and "mysql:" not in helpers
         (directory / "helpers.php").write_text("<?php\n" + helpers, encoding="utf-8")

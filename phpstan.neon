@@ -1,0 +1,9 @@
+parameters:
+    level: 8
+    phpVersion: 80235
+    paths:
+        - src
+        - tests/Unit
+    scanFiles:
+        - scripts/csrf/index.php
+    tmpDir: .cache/phpstan

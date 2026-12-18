@@ -4,6 +4,8 @@
 
 ## Lecture et suivi
 
+**Vérification du 5 novembre 2026 :** le [nouveau bilan](../security/verification-backlog-2026-11-05.md) distingue les validations SQL/HTTPS désormais réalisées et les opérations distantes restantes. Docker a été repris ; PHP 8.2.35/MariaDB 10.11.19 sont testés avec données fictives. T13 est finalisé localement, T14/T15 implémentés, configuration privée R8 préparée et reliquats profil/création d’idée/récupération corrigés. T16 dispose de spécifications après décisions produit ; T17 ajoute le diagnostic privé et l’adaptateur Sentry désactivé. T0/T7 distant/T8/R8 réel et activation Sentry restent ouverts. Aucun état de production n’est déduit de ces résultats.
+
 **Vérification du 4 novembre 2026 :** voir le [bilan ticket par ticket](../security/verification-backlog-2026-11-04.md). Les correctifs locaux sont présents, mais toutes les tâches ne sont pas clôturées : T0/T8 restent à valider côté infrastructure et T6 exige encore migration et tests isolés. Reliquats T1 et T4 corrigés ; T2/T11 complétés par transactions, verrouillage et droits administrateurs sans doublons. Les scénarios avec PDO factice ne remplacent pas les tests MariaDB.
 
 **Suivi du 3 novembre 2026 :** les statuts initiaux ci-dessous sont conservés comme historique de la proposition. Le [suivi P0](../security/plan-remediation.md#état-observé-et-preuves) consigne les correctifs locaux T1 à T6, T9 à T12 et la CI syntaxique déjà présents, ainsi que la préparation de gouvernance/déploiement. Il détaille les validations restantes ; T7 (purge), T0 (restauration), le durcissement distant T8 et la suite de T13 ne sont pas déclarés terminés.
@@ -34,6 +36,7 @@
 | 14 | [T14 — Lecture des listes](#t14--extraire-la-lecture-des-listes) | P1 | M | T13 et tests de caractérisation |
 | 15 | [T15 — Interface](#t15--créer-tokens-et-composants-ui) | P2 | M | Règles stabilisées, maquettes retenues |
 | 16 | [T16 — Fonctions futures](#t16--spécifier-les-fonctions-futures) | P2 | M | Décisions produit et capacités LWS |
+| 17 | [T17 — Logs et reporting](#t17--diagnostic-privé-puis-sentry) | P1 | M | Demande du 5 novembre ; T13/R8, configuration Sentry avant activation |
 
 ## Tickets
 
@@ -128,17 +131,23 @@
 
 ### T13 — Ajouter CI et autoload
 
+**Suivi du 4 novembre 2026 :** Composer et verrou compatibles PHP 8.2.35, autoload PSR-4 sur la déconnexion, PHPUnit, PHPStan niveau 8 et PSR-12 sur le nouveau code préparés. `composer check` passe localement sous PHP 8.5.11 ; l'artefact `--no-dev` et la route pilote sont testés sur une application fictive. La CI est préparée pour PHP 8.2.35 ; publication FTPS de l'artefact conditionnée à `T13_DEPLOY_READY=true` après validation T8/R8 et configuration de l'environnement protégé. Aucun déploiement effectué. Voir les [commandes, preuves et limites](../security/outillage-t13.md).
+
 - **Description / fichiers :** introduire Composer, PSR-4, PHPUnit, PHPStan et contrôle de style progressif sans reformater tout le dépôt. **P1 · M.**
 - **Dépendances :** T8 avant publication du nouvel artefact.
 - **Acceptation / tests :** syntaxe et tests en CI, dépendances verrouillées, autoload d’une route pilote, artefact de production compatible avec PHP/extensions effectifs.
 
 ### T14 — Extraire la lecture des listes
 
-- **Description / fichiers :** extraire repository et template de [listes](../../pages/listes/index.php#L43), en conservant la route. **P1 · M.**
+**Suivi du 5 novembre 2026 :** repository PSR-4 utilisant le PDO partagé, adaptateur de route et templates livrés localement. Conservation explicitement validée de toutes les listes publiques visibles aux comptes connectés, des anciennes URL et des libellés de copropriétaires. Tests unitaires, vrai SQL et artefact `--no-dev` sous HTTPS local réussis ; préproduction restante.
+
+- **Description / fichiers :** extraire repository et template de [listes](../../pages/listes/index.php), en conservant la route. **P1 · M.**
 - **Dépendances :** T13 ; tests de caractérisation et règle de visibilité documentée.
 - **Acceptation / tests :** mêmes résultats et liens pour les listes accessibles, plusieurs propriétaires et le comportement public validé ; aucun changement de règles implicite.
 
 ### T15 — Créer tokens et composants UI
+
+**Suivi du 5 novembre 2026 :** amélioration de Bootstrap et des thèmes existants validée ; page pilote « Mes listes » modernisée avec composants PHP et état vide. Cinq configurations navigateur fictives vérifiées : responsive, clavier, zoom texte, thèmes et contraste des principaux liens/actions. Relecture utilisateur/lecteur d’écran et validation d’hébergement restent distincts d’un audit RGAA.
 
 - **Description / fichiers :** étendre [style.css](../../css/style.css), créer des composants PHP et moderniser une page pilote. **P2 · M.**
 - **Dépendances :** règles stabilisées et maquettes retenues.
@@ -146,6 +155,16 @@
 
 ### T16 — Spécifier les fonctions futures
 
-- **Description :** définir séparément archivage métier, images, signalement, PWA et Web Push, sans groupes familiaux. **P2 · M.**
+**Suivi du 5 novembre 2026 :** décisions précisées et documentées : [archives](spec-archives.md) logiques, inaccessibles par les anciens liens, restaurables par le développeur sur demande puis effaçables à six mois dans le seul périmètre validé ; [images](spec-images.md) par picker, photo Android ou import d’une copie validée depuis un lien ; [signalement](spec-signalement.md) d’une idée uniquement à l’admin ; [PWA installable](spec-pwa.md) sans hors ligne ni aucun Push. Spécifications préparées, implémentation séparée et prérequis d’hébergement conservés. Aucun effacement ni développement de ces fonctions ici.
+
+- **Description actualisée :** définir séparément archivage métier, images, signalement à l’administrateur et PWA installable, sans groupes familiaux, sans mode hors ligne et sans Push. **P2 · M.** La proposition initiale de Web Push est remplacée par cette décision.
 - **Dépendances :** décisions produit, stockage, conservation et capacités LWS.
 - **Acceptation / tests :** critères fonctionnels et sécurité propres, stratégie de données, règles de confidentialité, conditions de déploiement et retour arrière documentés avant développement.
+
+### T17 — Diagnostic privé puis Sentry
+
+- **Demande du 5 novembre 2026 :** système de logs/reporting technique distinct du signalement d’une idée ; choix confirmé « socle local privé, puis Sentry ». **P1 · M.**
+- **Local :** événements structurés par liste de champs autorisés, identifiant corrélé, réponse publique générique, fichier privé borné sans effacement ni troncature et rapport CLI en lecture seule. Tests de non-divulgation et de panne ; voir [l’observabilité](../security/observabilite.md).
+- **Adaptateur préparé :** SDK officiel 4.35.0 verrouillé, reconstruction des événements par liste de champs autorisés, transport fictif et panne simulée testés ; production `--no-dev` depuis cache préchargé, construction hors réseau. Désactivé par défaut ; aucun événement réel envoyé.
+- **Suite :** projet hébergé existant confirmé, région encore à préciser ; DSN privé, accès, conservation, extensions/transport LWS et activation externe restent à valider séparément.
+- **Acceptation :** mots de passe, URL/jetons, cookies, corps de requêtes et messages SQL absents des événements ; panne de reporting sans fuite ni faux succès. Activation et recette externe séparément autorisées.

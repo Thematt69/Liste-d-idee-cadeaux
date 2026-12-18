@@ -44,6 +44,10 @@ Le [suivi de remédiation P0](docs/security/plan-remediation.md) distingue les c
 
 ### Notes pour les développeurs
 
-- **Credentials:** Les identifiants de base de données et les clés API restent en dur dans le code (architecture existante)
+L'[outillage T13](docs/security/outillage-t13.md) introduit Composer, PHPUnit, PHPStan et le style progressif. Après installation des dépendances et extensions nécessaires, `composer check` exécute les contrôles sans base réelle. La déconnexion utilise désormais l'autoload PSR-4 ; publier un artefact complet avec son `vendor/` de production, selon les prérequis T8.
+
+- **Configuration privée :** fournir `LIC_CONFIG_FILE` vers un JSON hors application et document root ; exemple fictif dans `config/application.example.json`. Sans configuration valide, les pages utilisant SQL répondent 503. Les anciens secrets de l’historique nécessitent encore une rotation coordonnée. Voir la [procédure de configuration](docs/security/configuration-privee.md).
 - **CSRF :** jeton de session vérifié pour les POST, champs de formulaires et en-tête AJAX ; déconnexion par formulaire POST avec contrôle du jeton, destruction de session et expiration du cookie
 - **Tests locaux :** voir [AGENTS.md](AGENTS.md) et la [politique opérationnelle](docs/security/politique-agents.md) ; isoler SQL et mail avant d'exécuter l'application
+- **Base et HTTPS de test :** [commandes reproductibles](docs/security/environnement-local.md) pour PHP 8.2.35, MariaDB 10.11.19, données fictives et courrier capturé. Les vérifications distantes restent indépendantes.
+- **Diagnostic :** journal privé et rapport CLI ; adaptateur Sentry préparé et désactivé par défaut, sans données de requête ni message d’exception brut. Voir [T17](docs/security/observabilite.md) avant toute activation.

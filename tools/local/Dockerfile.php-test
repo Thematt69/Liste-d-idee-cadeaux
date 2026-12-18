@@ -1,0 +1,9 @@
+FROM php:8.2.35-cli
+
+# Development/test image only. Application tests run with network disabled.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libonig-dev python3 python-is-python3 unzip \
+    && docker-php-ext-install -j2 pdo_mysql mbstring \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace

@@ -13,96 +13,113 @@ $alert = false;
 $info = false;
 
 if (isset($_POST['Mail'])) {
-    if ($_POST['NewMDP'] == $_POST['MDP']) {
-        $alert = 'Mots de passe identiques !';
-    } elseif ($_POST['NewMDP'] != "") {
-
-        $sql = 'SELECT motdepasse
-                FROM lic_compte
-                WHERE id = ? AND deleted_to IS NULL';
-
-        $response = $bdd->prepare($sql);
-        $response->execute(array($_SESSION['id_compte']));
-
-        $donnee = $response->fetch();
-
-        $response->closeCursor();
-
-        if ($donnee && (password_verify($_POST['MDP'], $donnee['motdepasse']) || password_verify(htmlentities($_POST['MDP']), $donnee['motdepasse']))) {
-            $prenom = htmlentities($_POST['Prénom']);
-            $nom = htmlentities($_POST['Nom']);
-            $motDePasse = password_hash(htmlentities($_POST['NewMDP']), PASSWORD_DEFAULT);
-            $mail = htmlentities($_POST['Mail']);
-
-            $response = $bdd->prepare('SELECT id FROM lic_compte WHERE mail = ? AND id != ? AND deleted_to IS NULL');
-            $response->execute(array($mail, $_SESSION['id_compte']));
-            $mailExistant = $response->fetch();
-            $response->closeCursor();
-
-            if ($mailExistant) {
-                $alert = 'Cette adresse mail est déjà utilisée.';
-            } else {
-
-                $sql = 'UPDATE lic_compte
-                SET prenom = ?, nom = ?, motdepasse = ?, mail = ?
-                WHERE id = ? AND deleted_to IS NULL';
-
-                $response = $bdd->prepare($sql);
-                $response->execute(array($prenom, $nom, $motDePasse, $mail, $_SESSION['id_compte']));
-
-                if ($response->rowCount() === 1) {
-                    session_regenerate_id(true);
-                    $info = 'Vos informations ont bien été modifiées.';
-                } else {
-                    $alert = 'Aucune modification effectuée. Rechargez votre profil avant de réessayer.';
-                }
-
-                $response->closeCursor();
-            }
-        } else {
-            $alert = 'Mot de passe incorrect !';
+    foreach (array('Mail', 'MDP', 'NewMDP', 'Prénom', 'Nom') as $champ) {
+        if (!isset($_POST[$champ]) || !is_string($_POST[$champ])) {
+            http_response_code(400);
+            exit('Informations de profil invalides.');
         }
-    } else {
-        $sql = 'SELECT motdepasse
-                FROM lic_compte
-                WHERE id = ? AND deleted_to IS NULL';
+    }
+    try {
+        if ($_POST['NewMDP'] == $_POST['MDP']) {
+            $alert = 'Mots de passe identiques !';
+        } elseif ($_POST['NewMDP'] != "") {
 
-        $response = $bdd->prepare($sql);
-        $response->execute(array($_SESSION['id_compte']));
+            $sql = 'SELECT motdepasse
+                    FROM lic_compte
+                    WHERE id = ? AND deleted_to IS NULL';
 
-        $donnee = $response->fetch();
+            $response = $bdd->prepare($sql);
+            $response->execute(array($_SESSION['id_compte']));
 
-        $response->closeCursor();
+            $donnee = $response->fetch();
 
-        if ($donnee && (password_verify($_POST['MDP'], $donnee['motdepasse']) || password_verify(htmlentities($_POST['MDP']), $donnee['motdepasse']))) {
-            $prenom = htmlentities($_POST['Prénom']);
-            $nom = htmlentities($_POST['Nom']);
-            $mail = htmlentities($_POST['Mail']);
-
-            $response = $bdd->prepare('SELECT id FROM lic_compte WHERE mail = ? AND id != ? AND deleted_to IS NULL');
-            $response->execute(array($mail, $_SESSION['id_compte']));
-            $mailExistant = $response->fetch();
             $response->closeCursor();
 
-            if ($mailExistant) {
-                $alert = 'Cette adresse mail est déjà utilisée.';
-            } else {
+            if ($donnee && (password_verify($_POST['MDP'], $donnee['motdepasse']) || password_verify(htmlentities($_POST['MDP']), $donnee['motdepasse']))) {
+                $prenom = htmlentities($_POST['Prénom']);
+                $nom = htmlentities($_POST['Nom']);
+                $motDePasse = password_hash(htmlentities($_POST['NewMDP']), PASSWORD_DEFAULT);
+                $mail = htmlentities($_POST['Mail']);
 
-                $sql = 'UPDATE lic_compte
-                SET prenom = ?, nom = ?, mail = ?
-                WHERE id = ? AND deleted_to IS NULL';
-
-                $response = $bdd->prepare($sql);
-                $response->execute(array($prenom, $nom, $mail, $_SESSION['id_compte']));
-
-                $info = $response->rowCount() === 1
-                    ? 'Vos informations ont bien été modifiées.'
-                    : 'Aucune modification effectuée. Rechargez votre profil pour vérifier les informations actuelles.';
-
+                $response = $bdd->prepare('SELECT id FROM lic_compte WHERE mail = ? AND id != ?');
+                $response->execute(array($mail, $_SESSION['id_compte']));
+                $mailExistant = $response->fetch();
                 $response->closeCursor();
+
+                if ($mailExistant) {
+                    $alert = 'Cette adresse mail est déjà utilisée.';
+                } else {
+
+                    $sql = 'UPDATE lic_compte
+                    SET prenom = ?, nom = ?, motdepasse = ?, mail = ?
+                    WHERE id = ? AND deleted_to IS NULL';
+
+                    $response = $bdd->prepare($sql);
+                    $response->execute(array($prenom, $nom, $motDePasse, $mail, $_SESSION['id_compte']));
+
+                    if ($response->rowCount() === 1) {
+                        session_regenerate_id(true);
+                        $info = 'Vos informations ont bien été modifiées.';
+                    } else {
+                        $alert = 'Aucune modification effectuée. Rechargez votre profil avant de réessayer.';
+                    }
+
+                    $response->closeCursor();
+                }
+            } else {
+                $alert = 'Mot de passe incorrect !';
             }
         } else {
-            $alert = 'Mot de passe incorrect !';
+            $sql = 'SELECT motdepasse
+                    FROM lic_compte
+                    WHERE id = ? AND deleted_to IS NULL';
+
+            $response = $bdd->prepare($sql);
+            $response->execute(array($_SESSION['id_compte']));
+
+            $donnee = $response->fetch();
+
+            $response->closeCursor();
+
+            if ($donnee && (password_verify($_POST['MDP'], $donnee['motdepasse']) || password_verify(htmlentities($_POST['MDP']), $donnee['motdepasse']))) {
+                $prenom = htmlentities($_POST['Prénom']);
+                $nom = htmlentities($_POST['Nom']);
+                $mail = htmlentities($_POST['Mail']);
+
+                $response = $bdd->prepare('SELECT id FROM lic_compte WHERE mail = ? AND id != ?');
+                $response->execute(array($mail, $_SESSION['id_compte']));
+                $mailExistant = $response->fetch();
+                $response->closeCursor();
+
+                if ($mailExistant) {
+                    $alert = 'Cette adresse mail est déjà utilisée.';
+                } else {
+
+                    $sql = 'UPDATE lic_compte
+                    SET prenom = ?, nom = ?, mail = ?
+                    WHERE id = ? AND deleted_to IS NULL';
+
+                    $response = $bdd->prepare($sql);
+                    $response->execute(array($prenom, $nom, $mail, $_SESSION['id_compte']));
+
+                    $info = $response->rowCount() === 1
+                        ? 'Vos informations ont bien été modifiées.'
+                        : 'Aucune modification effectuée. Rechargez votre profil pour vérifier les informations actuelles.';
+
+                    $response->closeCursor();
+                }
+            } else {
+                $alert = 'Mot de passe incorrect !';
+            }
+        }
+    } catch (PDOException $e) {
+        $info = false;
+        if ((string) $e->getCode() === '23000') {
+            $alert = 'Cette adresse mail est déjà utilisée.';
+        } else {
+            app_report_error($e, 'profile.update');
+            http_response_code(503);
+            $alert = 'Service temporairement indisponible. Réessayez plus tard.';
         }
     }
 }

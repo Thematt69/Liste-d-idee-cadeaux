@@ -1,5 +1,7 @@
 <?php
 
+use App\Security\CsrfTokenValidator;
+
 if (!isset($_SERVER['HTTPS']) || $_SERVER['HTTPS'] !== 'on') {
     header('Location: https://family.matthieudevilliers.fr/scripts/deconnexion/', true, 307);
     exit();
@@ -11,10 +13,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     exit('Méthode non autorisée.');
 }
 
+require_once __DIR__ . '/../autoload/index.php';
 require_once __DIR__ . '/../session/index.php';
-require_once __DIR__ . '/../csrf/index.php';
 
-if (!csrf_request_is_valid()) {
+if (!(new CsrfTokenValidator())->isValid($_SESSION, $_POST, $_SERVER)) {
     http_response_code(403);
     exit('Requête refusée. Rechargez la page et réessayez.');
 }

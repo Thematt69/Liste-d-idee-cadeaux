@@ -20,5 +20,6 @@ function csrf_request_is_valid()
     return is_string($providedToken)
         && isset($_SESSION['csrf_token'])
         && is_string($_SESSION['csrf_token'])
+        && $_SESSION['csrf_token'] !== ''
         && hash_equals($_SESSION['csrf_token'], $providedToken);
 }

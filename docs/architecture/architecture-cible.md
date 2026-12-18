@@ -94,6 +94,8 @@ Les métadonnées Figma consultées montrent une page mobile de partage et une p
 
 ## PWA et photos : fonctionnalités distinctes
 
+**Décision du 5 novembre 2026 :** PWA installable et signalement d’une idée à l’administrateur retenus, hors ligne et tous les Push exclus. Images par picker, photo Android ou copie importée depuis un lien. Archives inaccessibles par leurs anciens liens, restaurables par le développeur sur demande puis effaçables à six mois dans le seul périmètre explicitement validé. Les options initiales ci-dessous restent historiques ; voir [T16 et ses spécifications](backlog.md#t16--spécifier-les-fonctions-futures). Le diagnostic technique relève désormais de [T17, socle privé puis Sentry](../security/observabilite.md).
+
 - **Installation Android :** manifest, icônes, `start_url`, périmètre et HTTPS ; vérifier les critères du navigateur ciblé.
 - **Service worker :** optionnel selon le besoin ; commencer par les ressources statiques. Ne pas placer pages authentifiées, listes privées ou jetons dans un cache partagé.
 - **Hors ligne :** aucune écriture de réservation hors ligne sans stratégie explicite de synchronisation et de conflits.

@@ -259,71 +259,50 @@ if (isset($_POST['delete'])) {
         exit();
     }
 } elseif (isset($_POST['Nom'])) {
-    $sql2 = 'SELECT lic_autorisation.type as droit
+    if (!isset($_GET['liste']) || !is_string($_GET['liste']) || $_GET['liste'] === '') {
+        http_response_code(400);
+        exit('Liste invalide.');
+    }
+    try {
+        $bdd->beginTransaction();
+        // Lock the active parent and current permission until the idea is inserted.
+        $sql2 = 'SELECT lic_autorisation.type as droit, lic_liste.id AS id_liste
             FROM lic_autorisation
             INNER JOIN lic_liste ON lic_autorisation.id_liste = lic_liste.id
-            WHERE lic_autorisation.id_compte = ? AND lic_liste.lien_partage = ? AND lic_liste.deleted_to IS NULL';
-
-    $response2 = $bdd->prepare($sql2);
-    $response2->execute(array($_SESSION['id_compte'], $_GET['liste']));
-
-    $donnee2 = $response2->fetch();
-    $response2->closeCursor();
-
-    if (!$donnee2 || !in_array($donnee2['droit'], array('proprietaire', 'moderateur'), true)) {
-        header('Location: https://family.matthieudevilliers.fr/pages/erreur/403.php');
-        exit();
-    }
-
-    if ($donnee2['droit'] == "proprietaire") {
-        // Création de l'idée par le propriétaire
-        $sql = 'INSERT INTO lic_idee (id_liste, nom, commentaire, lien, is_buy, price)
-            VALUES (?,?,?,?,?,?)';
-
-        $sql1 = 'SELECT id
-            FROM lic_liste
-            WHERE lien_partage = ? AND deleted_to IS NULL';
-
-        $response1 = $bdd->prepare($sql1);
-        $response1->execute(array($_GET['liste']));
-
-        $donnee1 = $response1->fetch();
-
+            INNER JOIN lic_compte ON lic_compte.id = lic_autorisation.id_compte
+            WHERE lic_autorisation.id_compte = ? AND lic_liste.lien_partage = ?
+              AND lic_liste.deleted_to IS NULL AND lic_compte.deleted_to IS NULL FOR UPDATE';
+        $response2 = $bdd->prepare($sql2);
+        $response2->execute(array($_SESSION['id_compte'], $_GET['liste']));
+        $donnee2 = $response2->fetch();
+        $response2->closeCursor();
+        if (!$donnee2 || !in_array($donnee2['droit'], array('proprietaire', 'moderateur'), true)) {
+            $bdd->rollBack();
+            header('Location: https://family.matthieudevilliers.fr/pages/erreur/403.php');
+            exit();
+        }
+        if ($donnee2['droit'] === 'proprietaire') {
+            $sql = 'INSERT INTO lic_idee (id_liste, nom, commentaire, lien, is_buy, price) VALUES (?,?,?,?,?,?)';
+            $etat = ($_POST['Achat'] ?? null) === '1' ? 1 : 0;
+        } else {
+            $sql = 'INSERT INTO lic_idee (id_liste, nom, commentaire, lien, buy_from, price) VALUES (?,?,?,?,?,?)';
+            $etat = ($_POST['AchatFrom'] ?? null) === '1' ? $_SESSION['id_compte'] : null;
+        }
         $response = $bdd->prepare($sql);
-        $response->execute(array($donnee1['id'], htmlentities($_POST['Nom']), htmlentities($_POST['Commentaire']), htmlentities($lienIdea), $_POST['Achat'] ?? 0, htmlentities($_POST['Prix'])));
-
-        $response1->closeCursor();
-
+        $response->execute(array($donnee2['id_liste'], htmlentities($_POST['Nom']),
+            htmlentities($_POST['Commentaire']), htmlentities($lienIdea), $etat, htmlentities($_POST['Prix'])));
         $response->closeCursor();
-
-        header('Location: https://family.matthieudevilliers.fr/pages/idees/?liste=' . $_GET['liste']);
-        exit();
-    } elseif ($donnee2['droit'] == "moderateur") {
-        // Création de l'idée par un modérateur
-        $sql = 'INSERT INTO lic_idee (id_liste, nom, commentaire, lien, buy_from, price)
-            VALUES (?,?,?,?,?,?)';
-
-        $sql1 = 'SELECT id
-            FROM lic_liste
-            WHERE lien_partage = ? AND deleted_to IS NULL';
-
-        $response1 = $bdd->prepare($sql1);
-        $response1->execute(array($_GET['liste']));
-
-        $donnee1 = $response1->fetch();
-
-        $buyFrom = ($_POST['AchatFrom'] ?? null) === '1' ? $_SESSION['id_compte'] : null;
-
-        $response = $bdd->prepare($sql);
-        $response->execute(array($donnee1['id'], htmlentities($_POST['Nom']), htmlentities($_POST['Commentaire']), htmlentities($lienIdea), $buyFrom, htmlentities($_POST['Prix'])));
-
-        $response1->closeCursor();
-
-        $response->closeCursor();
-
-        header('Location: https://family.matthieudevilliers.fr/pages/idees/?liste=' . $_GET['liste']);
-        exit();
+        $bdd->commit();
+    } catch (Throwable $e) {
+        if ($bdd->inTransaction()) {
+            $bdd->rollBack();
+        }
+        app_report_error($e, 'idea.create');
+        http_response_code(503);
+        exit('Service temporairement indisponible.');
     }
+    header('Location: https://family.matthieudevilliers.fr/pages/idees/?liste=' . $_GET['liste']);
+    exit();
 }
 
 ?>

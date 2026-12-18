@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Progressive application style">
+    <description>PSR-12 sur le nouveau code uniquement.</description>
+    <file>src</file>
+    <file>tests</file>
+    <file>tools/ci</file>
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <rule ref="PSR12"/>
+</ruleset>

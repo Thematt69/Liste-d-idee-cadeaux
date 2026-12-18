@@ -27,7 +27,7 @@ This project is a server-rendered PHP monolith. Most work occurs in page files u
 
 ## Editing guidance
 
-- Keep changes scoped to the current page or widget; do not introduce framework patterns or new service layers.
+- Keep changes scoped to the authorized increment. PSR-4 classes belong under `src/` and use Composer; migrate routes progressively without introducing a framework or rewriting legacy pages globally.
 - Match the surrounding code style instead of creating new abstractions.
 - For list and idea pages, verify both the DB query and the permission logic before changing behavior.
 - If a route, link, or authorization rule changes, update the related screens in the same patch.

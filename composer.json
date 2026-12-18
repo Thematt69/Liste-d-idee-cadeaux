@@ -1,0 +1,49 @@
+{
+    "name": "liste-cadeaux/application",
+    "description": "Application PHP de listes d'idees cadeaux",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "ext-mbstring": "*",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "sentry/sentry": "^4.35"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5",
+        "squizlabs/php_codesniffer": "^4.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.35"
+        },
+        "allow-plugins": false,
+        "sort-packages": true,
+        "platform-check": true,
+        "source-fallback": false
+    },
+    "scripts": {
+        "lint": "@php tools/ci/lint.php",
+        "test:unit": "phpunit",
+        "test:controllers": "python tools/tests/security_regressions.py",
+        "test:reset": "python tools/tests/reset_regressions.py",
+        "test:ui": "node tools/tests/lists_browser_checks.cjs",
+        "test:release": "python tools/tests/release_checks.py",
+        "test": ["@test:unit", "@test:controllers", "@test:reset", "@test:release"],
+        "analyse": "phpstan analyse --no-progress",
+        "style": "phpcs",
+        "check": ["@lint", "@test", "@analyse", "@style"]
+    }
+}

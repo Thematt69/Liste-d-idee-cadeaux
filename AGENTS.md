@@ -5,7 +5,7 @@ Ces règles s'appliquent à tout le dépôt. Garder `AGENTS.md` comme socle comm
 ## Projet
 
 - Application PHP procédurale, sans framework. Les pages sont dans `pages/`; logique partagée dans `scripts/`; éléments communs dans `widgets/`; ressources statiques dans `css/` et `js/`.
-- `scripts/session/index.php` configure et démarre la session avant `scripts/verif/index.php`, qui impose HTTPS, initialise le PDO global `$bdd` et définit des helpers comme `safe_output()`.
+- `scripts/session/index.php` configure et démarre la session avant `scripts/verif/index.php`, qui impose HTTPS, initialise le PDO global `$bdd` et charge les helpers purs de `scripts/output/index.php`.
 - L'identité de session repose surtout sur `$_SESSION['id_compte']`. Les droits sur les listes sont gérés par `lic_autorisation`.
 - Les suppressions sont généralement logiques via `deleted_to`.
 
@@ -29,16 +29,18 @@ Ces règles s'appliquent à tout le dépôt. Garder `AGENTS.md` comme socle comm
 
 ## Vérification et développement local
 
-- Aucun gestionnaire de dépendances n'est présent. Tests ciblés sans service réel : `python tools/tests/security_regressions.py` (PDO factice ; ne valide pas le moteur SQL ni la concurrence réelle).
+- Dépendances et autoload PSR-4 sous `src/` : Composer et `composer.lock`. Lancer `composer install --no-plugins --no-scripts`, puis `composer check` (lint, PHPUnit, scénarios à PDO factice, artefact fictif, PHPStan et style ciblé). Voir [T13](docs/security/outillage-t13.md) pour les extensions requises et le périmètre ; ces tests ne valident pas MariaDB ni la concurrence réelle.
+- Les suites MariaDB et HTTPS sont distinctes et opt-in ; elles visent des bases fictives `lic_security_*` du Docker local explicitement autorisé. Voir [l’environnement local](docs/security/environnement-local.md), sans étendre cette autorisation à un serveur distant.
 - Avant de livrer un correctif ou de créer un commit autorisé : relire le diff, lancer `php -l chemin/du/fichier.php` pour chaque fichier PHP modifié, `git diff --check` et les tests pertinents sur données fictives isolées.
 - `php -S localhost:8000` n'est utilisable qu'après vérification de l'isolation SQL et mail et avec HTTPS local ou proxy TLS. L'inclusion de vérification redirige le HTTP vers la production. Ne pas contourner cette protection ; ne jamais lancer l'application avec les accès de production pour un test local.
-- `.github/workflows/deploy.yml` déploie par FTP sur la production après un push sur `main`. Traiter toute modification du déploiement comme une modification de production.
+- `.github/workflows/deploy.yml` prépare un déploiement FTPS de l'artefact sur `main`, conditionné à `T13_DEPLOY_READY=true` et à l'environnement `production`. T8 reste à valider avant activation. Traiter toute modification du déploiement comme une modification de production.
 
 ## Sécurité et intégrations
 
-- La purge physique des données métier et des historiques est abandonnée. Ne pas réintroduire de nettoyage automatique ou manuel par ancienneté ou nombre d'enregistrements ; suivre la [décision de conservation](docs/security/conservation-donnees.md).
-- `scripts/verif/index.php` contient des identifiants sensibles en dur. Ne jamais les recopier dans les instructions, les sorties ou d'autres fichiers; ne pas modifier ce mécanisme sans besoin explicite.
-- `scripts/mail/index.php` envoie les courriels via `mail()` et ajoute actuellement le webmaster en copie cachée. En tenir compte lors de toute modification des courriels.
+- La purge générale est abandonnée et aucun nettoyage ne doit être réintroduit ici. Une décision T16 ultérieure spécifie uniquement l’effacement futur des archives explicites après six mois, sans comptes ni historiques généraux ; son implémentation et toute opération réelle restent des incréments distincts. Suivre la [décision de conservation](docs/security/conservation-donnees.md).
+- La configuration SQL/CAPTCHA/mail provient du JSON privé indiqué par `LIC_CONFIG_FILE`, hors application et document root. Ne jamais recopier ses valeurs dans le dépôt, les sorties ou un artefact. Les anciens secrets demeurent dans l’historique et leur rotation distante reste à coordonner.
+- `scripts/mail/index.php` utilise le transport explicite `native` ou `capture` ; aucun repli vers `mail()` en mode capture. La copie webmaster reste présente par défaut, désactivée pour la récupération du mot de passe.
+- Diagnostics T17 : événements filtrés dans un répertoire privé, jamais message brut/SQL/jetons/cookies ; SDK Sentry préparé mais désactivé par défaut. Voir [l’observabilité](docs/security/observabilite.md) avant toute configuration ou transmission réelle.
 - Consulter [README.md](README.md) pour les informations de projet déjà documentées; éviter de les recopier ici.
 
 ## graphify

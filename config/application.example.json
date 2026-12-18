@@ -1,0 +1,23 @@
+{
+    "database": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "name": "lic_test",
+        "user": "lic_test",
+        "password": "FICTIONAL-CHANGE-ME"
+    },
+    "recaptcha": {
+        "site_key": "FICTIONAL-SITE-KEY",
+        "secret_key": "FICTIONAL-SECRET-KEY"
+    },
+    "mail": {
+        "transport": "capture",
+        "capture_directory": "ABSOLUTE-PATH-OUTSIDE-WEB-ROOT"
+    },
+    "observability": {
+        "log_directory": "ABSOLUTE-PRIVATE-LOG-PATH",
+        "sentry": {
+            "enabled": false
+        }
+    }
+}

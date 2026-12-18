@@ -16,40 +16,70 @@ jobs:
   validate:
     name: Validate PHP syntax
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5.0.1
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
           persist-credentials: false
-      - name: Lint PHP files with production PHP version
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.2.35'
+          extensions: pdo_mysql, mbstring, curl, zip, dom, xml, xmlwriter, simplexml, ctype, tokenizer
+          coverage: none
+          tools: composer:2.11.1
+      - name: Assert production PHP version
         run: |
-          docker run --rm \
-            -v "${GITHUB_WORKSPACE}:/workspace:ro" \
-            -w /workspace \
-            php:8.2.35-cli \
-            sh -c "find . -type f -name '*.php' -not -path './.git/*' -print0 | xargs -0 -r -n 1 php -l"
+          php -r 'exit(PHP_VERSION === "8.2.35" ? 0 : 1);'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install locked development tools
+        run: composer install --no-interaction --prefer-dist --no-plugins --no-scripts
+      - name: Validate dependency metadata
+        run: composer validate --strict
+      - name: Lint, tests, static analysis and progressive style
+        run: composer check
+      - name: Check dependency advisories
+        run: composer audit --locked --no-interaction
 
   deploy:
     name: Deploy web
     needs: validate
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.T13_DEPLOY_READY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: production
     concurrency:
       group: production-ftp
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5.0.1
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.2.35'
+          extensions: pdo_mysql, mbstring, curl, zip
+          coverage: none
+          tools: composer:2.11.1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Prefetch locked production packages without scripts or plugins
+        run: composer install --no-dev --no-interaction --prefer-dist --no-plugins --no-scripts
+      - name: Build allowlisted production release offline
+        run: python tools/ci/build_release.py --output dist/release
       - name: Sync files FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        uses: SamKirkland/FTP-Deploy-Action@a51268f67f6605236975928ae28b0f7e9971d50a # v4.3.6
         with:
           server: ftp.matthieudevilliers.fr
+          protocol: ftps
+          security: strict
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           server-dir: /family.matthieudevilliers.fr/
+          local-dir: dist/release/
           exclude: |
             **/.git*
             **/.git*/**
