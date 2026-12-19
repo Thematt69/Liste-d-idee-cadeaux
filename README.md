@@ -1,6 +1,12 @@
 # Liste d'idee cadeaux
 
+[Environnement local de phase 2 : installation, démarrage, comptes fictifs, tests et résultats](docs/security/environnement-phase-2.md).
+
+**Phase 3 terminée localement :** Composer génère l'autoload PSR-4 dans `build/phase3-vendor/`. Les routes et composants historiques restent en place, avec leurs responsabilités documentées. La phase 4 UI/UX peut être préparée localement ; T13 et T14 restent ouverts pour la livraison et la validation sur cible. Le workflow actuel ne construit pas l'autoload : ne pas publier cet état. Voir l'[architecture](docs/architecture/architecture-cible.md) et le [bilan](docs/architecture/historique.md#sous-phase-36).
+
 ## Sécurité et Mises à jour
+
+**18 décembre 2026 — stabilisation locale de `develop`.** Voir le [bilan, les tests et les prérequis](docs/security/verification-phase-1-2026-12-18.md). Pas de mise en production validée. Les sessions antérieures au nouveau contrôle nécessiteront une reconnexion.
 
 Le [suivi de remédiation P0](docs/security/plan-remediation.md) distingue les correctifs présents dans le dépôt, les tests restant à exécuter et les opérations d'hébergement. Les mécanismes décrits ci-dessous ne constituent pas une validation de la version déployée ni une garantie de couverture de tous les parcours.
 
@@ -44,6 +50,7 @@ Le [suivi de remédiation P0](docs/security/plan-remediation.md) distingue les c
 
 ### Notes pour les développeurs
 
-- **Credentials:** Les identifiants de base de données et les clés API restent en dur dans le code (architecture existante)
+- **Configuration privée :** `LIC_CONFIG_FILE` désigne un JSON hors dépôt et racine Web (SQL, reCAPTCHA, courrier). En son absence, le bootstrap refuse la requête. La table de [récupération](tools/migrations/001_password_reset_tokens.sql) est aussi requise lors des changements d’adresse ou de mot de passe. Ne pas déployer le code seul.
 - **CSRF :** jeton de session vérifié pour les POST, champs de formulaires et en-tête AJAX ; déconnexion par formulaire POST avec contrôle du jeton, destruction de session et expiration du cookie
-- **Tests locaux :** voir [AGENTS.md](AGENTS.md) et la [politique opérationnelle](docs/security/politique-agents.md) ; isoler SQL et mail avant d'exécuter l'application
+- **Tests isolés :** `python -B tools/tests/security_regressions.py`, `python -B tools/tests/reset_regressions.py` et `python -B tools/tests/web_regressions.py`. PHP CLI, PHP-CGI facultatif ; aucun moteur SQL, appel Google ou courriel réel.
+- **Exécution locale :** voir [AGENTS.md](AGENTS.md) et la [politique opérationnelle](docs/security/politique-agents.md) ; isoler SQL et mail avant d'exécuter l'application

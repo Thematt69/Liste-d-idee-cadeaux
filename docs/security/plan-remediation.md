@@ -1,8 +1,16 @@
 # Suivi de remédiation P0
 
+**Point phase 2 :** [preuves et limites locales](environnement-phase-2.md). La disponibilité d'une MariaDB de test ne clôture pas la vérification des accès, du schéma, des sauvegardes ni du transport mail en production.
+
 Établi le 3 novembre 2026 à partir du plan P0 fourni par l'utilisateur et du dépôt local au commit `764483d`, puis complété par les changements locaux de l'incrément 8. L'[audit initial](../architecture/audit.md) décrit `614eb9c` ; son registre reste une photographie historique. Voir la [politique des agents](politique-agents.md) pour les limites d'exécution.
 
 ## État observé et preuves
+
+**19 décembre 2026 — clôture architecturale locale de la phase 3.** Le banc isolé refuse aussi l'accès direct au template administratif. L'artefact local et les tests sont décrits dans le [bilan](../architecture/historique.md#sous-phase-36). T13/T14 et T8 restent ouverts pour la livraison, la protection effective et la recette sur cible ; aucun déploiement n'est validé.
+
+**19 décembre 2026 — page « Mes listes ».** Le banc HTTPS isolé refuse l'accès direct au nouveau contrôleur et au template (403), sans changer la lecture autorisée par la route publique. Voir les [preuves de sous-phase 3.4](../architecture/historique.md). Cette vérification locale ne valide pas la configuration Apache de l'hébergeur et ne clôture pas T8.
+
+**18 décembre 2026 — état courant sur `develop` à partir de `5e55ec0`.** Le [bilan de phase 1](verification-phase-1-2026-12-18.md) complète les constats historiques ci-dessous. R8 : valeurs SQL et reCAPTCHA retirées des sources courantes, courrier configurable, réponse technique générique. R1–R6, R9–R11 : corrections et contrôles supplémentaires sur profil, autorisations, réservations, récupération, transactions, sessions et rendu. R7 reste abandonné. Tests locaux : 89 + 21 + 60 scénarios, 7 requêtes CGI, 31 fichiers PHP valides. Aucune preuve de migration réelle, rotation, restauration, concurrence MariaDB, recette TLS ou déploiement. T0/T6/T8 ne sont pas clôturés ; configuration privée et schéma nécessaires avant activation.
 
 **Revue du 4 novembre 2026 :** le [bilan du backlog](verification-backlog-2026-11-04.md) complète cet état avec les preuves, corrections et validations restantes de T0 à T12. Il ne conclut pas à une clôture globale. Les reliquats locaux T1/T4 et les écritures de listes T2/T11 ont été corrigés et font partie d'un test reproductible sans service réel.
 

@@ -1,5 +1,120 @@
 # Historique des audits, décisions et validations
 
+<a id="sous-phase-36"></a>
+## 19 décembre 2026 — Sous-phase 3.6 et bilan local de phase 3
+
+L'administration conserve sa route comme contrôleur HTTP et utilise un template séparé ; les destinataires sont lus avant rendu. L'orchestration des courriels est dans le service après commit : échecs signalés et autres destinataires encore traités. Le contrôleur du formulaire de liste prépare les états d'affichage des droits ; les vérifications serveur des mutations restent inchangées. Les widgets communs sont conservés, ainsi que la lecture dédiée des notifications. Les pages statiques, adaptateurs HTTP et conditions de rendu simples ne reçoivent pas de couches artificielles. Aucun changement de SQL, de transaction, de route ou de CSS.
+
+- Tests ciblés sur fixtures : 96 scénarios Web et 7 CGI, dont destinataires échappés, CSRF, courriel absent ou en échec, et affichage des droits propriétaire, administrateur, soi-même et lecteur.
+- Une suite complète sur projet Compose jetable et images distinctes : lint PHP 8.2.35, PHPStan, 91 scénarios sécurité, 21 récupération, 96 Web, MariaDB et Chromium/HTTPS avec Mailpit. Le nouveau template répond 403 en accès direct sur le banc. CGI absent de l'image ; les 7 contrôles ont réussi sur l'hôte. Le projet et ses volumes de test ont été retirés.
+- Un artefact Composer local construit : autoload présent, contrôleurs chargeables et 70 fichiers des répertoires applicatifs comparés, identiques aux sources. La requête Packagist a été annulée par la désactivation réseau de Composer ; aucune dépendance applicative n'était à télécharger. Les images de base étaient en cache.
+- Aucun nouveau comparatif de captures avant/après pour l'administration ni pour les droits de liste ; les tests vérifient les états et le contenu, pas une parité visuelle exhaustive. Les captures précédentes des listes, idées et impression restent identiques sur les parcours rejoués.
+
+La phase 3 architecturale est terminée localement et la préparation UI/UX de phase 4 peut commencer. T13 et T14 restent ouverts : construction en CI et livraison de l'artefact, protection HTTP et compatibilité sur l'hébergement, recette des droits et données historiques en préproduction et retour arrière. Les tests isolés ne prouvent pas ces points. Aucun commit, push, changement du workflow ni déploiement.
+
+<a id="sous-phase-35c"></a>
+## 19 décembre 2026 — Sous-phase 3.5c : pages d'identité
+
+Les routes de connexion, inscription, compte et récupération gardent les bootstraps, contrôles HTTP, sessions, validations et appels aux services. Les quatre templates sont séparés ; [ProfileController](../../src/Controller/ProfileController.php) prépare les lectures du profil et de l'historique. Aucun changement de SQL, transaction, courriel, widget ou CSS.
+
+- Après chaque migration : lint des fichiers PHP et tests ciblés sur fixtures. Les tests de connexion et d'inscription couvrent notamment les mots de passe historiques, les sessions et CSRF ; le compte couvre aussi lectures, échappement, compte absent et mises à jour ; la récupération conserve ses 21 scénarios de jeton, CAPTCHA et courrier fictifs.
+- Chromium sur HTTPS et MariaDB fictive : dix captures du contenu principal identiques avant/après, à 390 et 1440 px, pour connexion, inscription, demande de récupération, lien invalide et compte. Pour le compte, référence reconstituée à partir du code avant séparation ; l'historique variable est ramené à une ligne avec date et adresse fixes avant les captures. Les données réelles de l'historique restent vérifiées séparément sur fixture.
+- Suite complète exécutée une fois sur une base neuve : PHP 8.2.35, lint, PHPStan, 91 scénarios sécurité, 21 récupération, 91 Web, MariaDB et Chromium/HTTPS avec Mailpit. Les cinq nouveaux fichiers internes répondent 403. CGI absent de l'image ; sept contrôles CGI passent sur l'hôte.
+- Artefact Composer : une première construction avec réseau entièrement désactivé a échoué sur les étapes d'images de base, dont le cache dépend du mode réseau. La construction suivante utilise ces étapes en cache ; l'installation Composer applicative reste hors réseau. L'autoload charge le contrôleur et les 44 fichiers `src/`, templates, routes et règles Apache comparés sont identiques aux sources. Aucun test de l'hébergement, commit, push ni déploiement.
+
+<a id="sous-phase-35b"></a>
+## 19 décembre 2026 — Sous-phase 3.5b : édition des listes et idées
+
+Sur `develop` à partir de `5e55ec0` et des changements locaux préexistants, les routes conservent bootstraps, validations, choix HTTP et appels aux services. [ListFormController](../../src/Controller/ListFormController.php) prépare les données de liste, candidats et droits ; [IdeaFormController](../../src/Controller/IdeaFormController.php) prépare les états du formulaire d'idée. Les [templates](../../templates/) ne réalisent plus les lectures métier. Aucun changement de SQL, transaction, route, widget ou CSS.
+
+- Après chaque migration : lint des trois fichiers PHP, 91 scénarios sécurité et respectivement 86 puis 89 Web ; sept contrôles CGI sur l'hôte. Les fixtures couvrent notamment création solo/duo, liste privée ou partagée, refus lecteur, échappement, propriétaire et états de réservation du modérateur.
+- Chromium sur HTTPS et MariaDB fictive : seize captures du contenu principal identiques avant/après, à 390 et 1440 px. Préfixes SHA-256 :
+
+| Formulaire | État | 390 px | 1440 px |
+| --- | --- | --- | --- |
+| Liste | Création solo | `d773cae15b0a` | `0acf52ec556c` |
+| Liste | Création duo | `ab0e98e71692` | `7223fdc8bc5f` |
+| Liste | Modification propriétaire | `dcc7e31df930` | `3ffc40863175` |
+| Liste | Refus lecteur | `f43ee3e44d79` | `3ad8f91f4620` |
+| Idée | Création propriétaire | `5550f1929cee` | `0c1654f5876e` |
+| Idée | Modification propriétaire | `6454ef781e30` | `376c35db9b15` |
+| Idée | Modification modérateur | `55e5c7225846` | `e70df3baf1f6` |
+| Idée | Refus lecteur | `0eb2f9f88adc` | `d55a86d7290d` |
+
+- Suite complète exécutée une fois sur une base neuve : PHP 8.2.35, lint, PHPStan, 91 scénarios sécurité, 21 récupération, 89 Web, MariaDB et navigateur HTTPS avec Mailpit. Les quatre nouveaux fichiers internes répondent 403. CGI absent de l'image ; sept contrôles CGI passent sur l'hôte.
+- Artefact Composer construit une fois : les deux contrôleurs sont chargeables par PSR-4 ; 37 fichiers `src/`, templates, routes et règles Apache comparés sont identiques aux sources. Composer a signalé une requête Packagist annulée car le réseau était désactivé ; les dépendances applicatives n'ont pas nécessité de téléchargement. Aucun test d'hébergement, commit, push ni déploiement.
+
+<a id="sous-phase-35a"></a>
+## 19 décembre 2026 — Sous-phase 3.5a : consultation et impression
+
+Les routes conservent leur bootstrap et leurs décisions HTTP. La consultation garde la réservation, le conflit 409 et le premier accès public par POST avec CSRF ; l’impression ne crée pas de droit et conserve son alerte si la liste est inaccessible. Le [contrôleur de lecture](../../src/Controller/IdeaListController.php) prépare les propriétaires et les idées pour les [vues de consultation](../../templates/idees/) et [d’impression](../../templates/print-liste/index.php). Il ne recherche pas le réservant et ne transmet aucun indice de réservation pour un propriétaire. Le statut « Acheté » reste distinct. Aucun changement de SQL, de transaction, de widget ni de CSS.
+
+- Après la consultation : lint, 91 scénarios sécurité et 75 Web. Après l’impression : lint et 82 scénarios Web, dont les cas modérateur, achat avec nom à échapper, liste inaccessible et paramètre absent ou invalide.
+- Sous Chromium/HTTPS, les huit captures PNG du contenu principal (consultation) ou du conteneur imprimable (impression) sont identiques avant/après sur la liste limitée fictive. Préfixes des empreintes SHA-256 comparées :
+
+| Route | Rôle | 390 px | 1440 px |
+| --- | --- | --- | --- |
+| Consultation | Propriétaire | `a5ac4bb0d3a7` | `d4cf22017628` |
+| Consultation | Lecteur | `bc06b4cd020c` | `232071501e9a` |
+| Impression | Propriétaire | `0666dee7dff8` | `174748a96049` |
+| Impression | Lecteur | `2bb3b959fef3` | `101950efd8fa` |
+
+- Suite complète exécutée une fois sur une base neuve : lint PHP 8.2.35, PHPStan, 91 scénarios sécurité, 21 récupération, 82 Web, tests MariaDB (verrous, rollback, réservations concurrentes), Chromium/HTTPS et Mailpit. Impression automatique et génération PDF confirmées ; les captures ci-dessus comparent le rendu écran, pas les octets du PDF. Les quatre nouveaux fichiers internes répondent 403 en accès direct. Les sept contrôles CGI, non disponibles dans l’image, passent sur l’hôte.
+- Artefact Composer construit une fois : nouveau contrôleur chargeable par PSR-4 ; les 25 modules, les quatre templates, les deux routes et les règles Apache exportés sont identiques aux sources. Aucune validation d’hébergement, aucun commit, push ni déploiement.
+
+## 19 décembre 2026 — Sous-phase 3.4 : page « Mes listes »
+
+La route conserve son bootstrap et son contrôle de compte. Les lectures des listes et de leurs propriétaires sont terminées avant le rendu ; les règles SQL, les widgets et les ressources visuelles n'ont pas changé. Le [modèle de migration](architecture-cible.md#modèle-de-migration-des-listes) décrit les responsabilités de chaque fichier.
+
+- Les neuf nouveaux scénarios Web passent avant et après extraction : visite anonyme, liste vide, zéro à trois propriétaires, compte courant à différentes positions, noms historiques ou à échapper, lien avec caractères réservés.
+- Sous Chromium/HTTPS, les cartes du propriétaire fictif ont le même ordre et les mêmes destinations. Les captures PNG du contenu principal avant/après ont la même empreinte SHA-256 à **390 px** (`65b56c272f1838b78da6036dbc757b7fc1821afd83b0234fc60f3b76f2c78b2f`) et **1440 px** (`5ead78eeb024b66521f0bc7580c85373789b3eb3a5d7f0d58d8f6b8127467fe7`).
+- Lint et PHPStan réussis. Sur l'hôte : 91 scénarios sécurité, 21 récupération, 75 Web et 7 requêtes CGI. Suite complète réussie sur le banc jetable PHP 8.2.35/MariaDB 10.11.19/Chromium/Mailpit, y compris les refus HTTPS 403 du contrôleur et du template.
+- Artefact Composer reconstruit localement : 24 modules PHP sous `src/`, contrôleur chargeable par PSR-4, route, template, contrôleur et règles Apache identiques aux sources. Pas de validation d'hébergement, de commit, de push ni de déploiement.
+
+## 19 décembre 2026 — Sous-phase 3.3 validée localement
+
+Validation des formulaires centralisée sans changer les réponses des routes. Partage des règles et prédicats de droits de liste ; vérification de session et CSRF sur des dépendances explicites. Le bootstrap, les adaptateurs de rendu et de transport, les transactions et les verrous restent à leur place.
+
+Le lint PHP et PHPStan passent. Régressions sur l'hôte : 91 sécurité, 21 récupération, 66 Web et 7 requêtes CGI. Suite complète sur un projet Docker jetable, avec images distinctes du banc de développement : PHP 8.2.35, MariaDB, Chromium/HTTPS et Mailpit. Le test de repository vérifie aussi le refus de réserver avec un droit lecteur doublé d'un rôle propriétaire ou modérateur. L'artefact Composer reconstruit contient 23 modules et les fichiers applicatifs comparés sont identiques aux sources ; les classes de la sous-phase sont chargeables par PSR-4.
+
+La 3.4 peut commencer localement sur la séparation préparation/rendu de la page des listes. T13 et T14 restent ouverts ; aucune validation d'hébergement, aucun commit, push ni déploiement.
+
+## 18 décembre 2026 — Sous-phase 3.3, validations et droits
+
+Extraction des validations communes, de la lecture du compte de session et de l'accès aux listes ; injection de l'échappement dans les courriels. Les services de listes refusent les données invalides avant leur transaction. Une règle PHP commune couvre l'édition des idées ; les contrôles SQL et verrous restent en place. Le bouton de suppression propriétaire, masqué par une variable absente, est rétabli et testé face au modérateur.
+
+Vérifications : PHP 8.2.35 et PHPStan ; 91 scénarios sécurité, 21 récupération, 66 Web et sept contrôles CGI sur l'hôte ; validations et refus de service ; MariaDB, droits, rollback, réservations concurrentes, navigateur HTTPS et Mailpit isolés. La suite Docker utilise un projet et des images propres pour préserver le banc de développement existant. L'artefact Composer reconstruit contient l'autoload et les 22 modules `src/` identiques aux sources locales. Les validations HTTP, les fonctions globales des adaptateurs et les règles SQL restent partiellement réparties : la sous-phase n'est pas déclarée achevée.
+
+## 18 décembre 2026 — Sous-phase 3.3, courriels et authentification
+
+Regroupement de la composition des courriels de récupération, réservation et administration dans `NotificationMailer`, avec transport injecté. Les copies, l'échappement et le moment d'envoi après transaction sont conservés. L'enregistrement de connexion est déplacé dans le repository d'authentification ; l'adresse est transmise par la route.
+
+Vérifications : `py -3 tools/local/dev.py test` avec PHP 8.2.35 et PHPStan, 91 scénarios sécurité, 21 récupération, 65 Web, test isolé des courriels, MariaDB et navigateur HTTPS avec Mailpit. CGI absent de l'image ; sept contrôles CGI ont réussi séparément sur l'hôte. Les règles transverses demeurent partiellement réparties entre fonctions globales, routes et services : la sous-phase ne doit pas être déclarée entièrement achevée. Aucun déploiement.
+
+## 18 décembre 2026 — Phase 3, profil et autres parcours
+
+Extraction du profil et de la récupération, des écritures de listes et d'idées et de la création des notifications administratives. Transactions et verrous restent dans les services et requêtes injectés avec le PDO existant ; les routes valident encore les entrées, produisent les réponses et rendent le HTML. Les courriels et les helpers transverses restent procéduraux. Contrôleurs et templates séparés restent à faire ; la phase n'est pas terminée.
+
+Les suites isolées ont été relancées après chaque extraction. Le banc PHP 8.2.35 inclut PHPStan, tests simulés et navigateur HTTPS avec MariaDB et Mailpit : récupération à usage unique, profil, création et partage de liste, droits et réservation concurrente. Les tests ne valident pas l'hébergement distant.
+
+## 18 décembre 2026 — Phase 3, incréments supplémentaires
+
+Extraction partielle de la connexion et de l'inscription, de la lecture des idées et de l'impression, de la réservation et des notifications. Les routes et la présentation historiques restent en place ; profil, récupération, gestion des listes et idées, administration, courriels, contrôleurs et templates restent à migrer. Les services d'identité appellent encore des helpers globaux.
+
+La suite `py -3 tools/local/dev.py test` a réussi sur PHP 8.2.35 : PHPStan, 89 scénarios sécurité, 21 récupération, 65 Web, MariaDB et navigateur HTTPS isolés, dont réservation concurrente et inscription suivie d'une connexion. Le contrôle CGI est ignoré dans l'image ; sept contrôles CGI ont été exécutés séparément sur l'hôte. Ces tests ne prouvent pas le fonctionnement de l'hébergement.
+
+Un artefact local Composer a été construit : 59 fichiers applicatifs suivis ou modules ont été comparés sans différence, l'autoload est présent et les dossiers internes vérifiés sont exclus. L'installation Composer applicative est hors réseau ; la construction complète dépend des images et étapes de base. Le workflow FTP n'a pas été modifié et ne produit pas cet artefact. Aucun déploiement n'est validé.
+
+## 18 décembre 2026 — Phase 3, premier incrément local
+
+Sur `develop` à partir de `5e55ec0` et des changements locaux des phases 1 et 2 : autorisation d'une migration progressive autonome, sans publication ni modification du workflow. Ajout de Composer/PSR-4 et extraction des lectures de listes et de leurs propriétaires dans un repository PDO injecté. Les routes, le SQL de visibilité, les sessions, les contrôles et le HTML sont conservés. Le répertoire généré est séparé du `vendor/` préexistant et les chemins internes sont refusés par Apache local.
+
+Suite `py -3 tools/local/dev.py test` réussie avant et après extraction : PHP 8.2.35, PHPStan, 89/21/60 scénarios simulés, MariaDB et navigateur HTTPS isolés. Le test MariaDB spécifique couvre visibilité, propriétaires, doublons et suppressions logiques. Le contrôle CGI est ignoré dans l'image ; PSR-12 est vérifié sur le nouveau module. Cette preuve ne qualifie ni l'infrastructure distante ni les autres extractions.
+
+Les autres parcours, contrôleurs, services et templates restent à migrer. Le workflow actuel ne génère pas l'autoload : publication interdite en l'état ; construire un artefact, tester la protection HTTP et les routes en préproduction avant toute intervention autorisée.
+
+18 décembre 2026 — [Banc de phase 2 et journal de vérification](../security/environnement-phase-2.md) : copie procédurale de develop, données fictives et réseau interne. Aucun rapprochement de branches ni déploiement.
+
 Journal associé à l’[audit](audit.md), à l’[architecture cible](architecture-cible.md), au [plan](plan-migration.md) et au [backlog](backlog.md). Il est destiné à une reprise sans accès à la conversation.
 
 ## Règles de conservation
@@ -120,3 +235,11 @@ Renseigner les réponses dans une nouvelle entrée ; ne pas transformer une reco
 **Vérification :** nouveau test reproductible `python tools/tests/security_regressions.py`, 53 scénarios de contrôleurs et contrôles CSRF/HTML/URL réussis, avec PDO factice et fichiers temporaires sans configuration SQL réelle. Neuf transitions de visibilité, copropriétaire admin, comptes inactifs, IDs croisés, perte de droit et erreurs injectées vérifiés. Scénarios T9 rejoués avec HTTPS simulé et PDO sans connexion. Les 29 fichiers PHP passent `php -l` sous PHP 8.5.11 ; 61 liens locaux/ancres valides, champs CSRF des formulaires inventoriés et absence de purge confirmée. Diff relu et `git diff --check` sans erreur.
 
 **Limites et suite :** T0/T8 demeurent partiels côté infrastructure et T6 reste à valider avec sa migration et un mail fictif. Le pilote `pdo_mysql` est chargé ; Docker n'est pas disponible depuis le terminal et le schéma fourni précédemment n'est plus accessible au chemin connu. La configuration locale de base reste en pause ; aucune action SQL réelle, mail, migration, Git distant ou déploiement. Les tests simulés ne prouvent pas le comportement des moteurs/contraintes ni la concurrence réelle. T13 reste l'incrément d'outillage suivant après les validations préalables nécessaires.
+
+## 18 décembre 2026 — Phase 1 de stabilisation
+
+**Demande :** revérifier les audits et corriger localement les priorités avant refonte, en conservant PHP, les données, les règles et les liens. Base `develop` à `5e55ec0` ; comparaison locale de `main` et `php-monolith`, sans fusion. Les résultats de l’autre branche ne sont pas attribués à celle-ci.
+
+**Résultat :** voir le [bilan de phase 1](../security/verification-phase-1-2026-12-18.md) et les [statuts du backlog](backlog.md). Renforcement des contrôles d’identité et des transactions, correction des créations via formulaire, confidentialité des réservations, traitement des erreurs, configuration privée obligatoire. Le premier accès public passe par POST protégé. Les sessions antérieures au marquage du mot de passe nécessiteront une reconnexion. Pas de nouvelle fonctionnalité ni refonte graphique.
+
+**Preuves et limites :** 89 contrôles de scénarios de contrôleurs, 21 de récupération, 60 de pages isolées et 7 requêtes CGI avec HTTPS simulé. Pas de test du moteur MariaDB, d’Apache, de TLS réel ou de l’hébergement. Aucun accès distant, changement de secrets réels, migration, commit, push ni déploiement. Les décisions de conservation restent en vigueur.

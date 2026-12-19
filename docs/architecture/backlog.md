@@ -1,8 +1,44 @@
 # Backlog de modernisation PHP
 
+**Phase 3 terminée localement, 19 décembre :** Composer/PSR-4, repositories, services et templates couvrent les parcours migrés, administration comprise. Les pages statiques et adaptateurs simples restent volontairement légers. La phase 4 UI/UX peut être préparée localement ; ce n'est pas une autorisation de publication.
+
+**T13 ouvert :** autoload et artefact Composer vérifiés localement, mais CI et workflow ne construisent pas l'artefact ; compatibilité, protection HTTP, installation et retour arrière restent à vérifier sur la cible. **T14 ouvert :** repository, contrôleur, template et tests de lecture sont réalisés localement ; les droits et données historiques doivent encore être validés en préproduction avec l'artefact de T13.
+
+**Sous-phase 3.6 — validée localement.** Administration séparée, envois après commit et états de droits préparés hors template ; composants partagés conservés. [Preuves et limites](historique.md#sous-phase-36).
+
+**Sous-phase 3.3 — validée localement le 19 décembre 2026.** Les validations de formulaires sont regroupées dans [RequestValidation](../../src/Http/RequestValidation.php) et réutilisent [Validation](../../src/Support/Validation.php). [ListPermissions](../../src/Security/ListPermissions.php) centralise les rôles de liste, les décisions PHP et les prédicats SQL communs. Les vérifications propres à chaque lecture ou écriture restent dans SQL, sans déplacer ni supprimer les transactions, verrous ou contrôles d'état actif. Sessions et CSRF reçoivent leurs données à la frontière HTTP ; le PDO reste créé par le bootstrap et injecté dans les repositories et services. Le courrier conserve son transport injecté, son envoi synchrone après validation des écritures et ses règles de copie. Aucun changement de schéma ni de mécanisme de livraison du courrier.
+
+**Preuves :** syntaxe et PHPStan ; 91 scénarios sécurité, 21 récupération, 66 Web et 7 requêtes CGI sur l'hôte ; suite complète dans le banc MariaDB/Chromium HTTPS/Mailpit. Le recouvrement historique des rôles propriétaire/modérateur et lecteur est vérifié sur MariaDB : seul le lecteur sans rôle prioritaire peut réserver. Artefact Composer vérifié par contenu et chargement PSR-4 (23 modules). Voir l'[historique](historique.md). Cette validation ne vaut pas feu vert de publication.
+
+**Sous-phase 3.4 — validée localement, page « Mes listes » uniquement.** La [route](../../pages/listes/index.php) utilise désormais un [contrôleur et un template distincts](architecture-cible.md#modèle-de-migration-des-listes). Droits, liens, échappement et affichage des propriétaires vérifiés sur fixtures ; rendu du contenu principal identique avant/après en Chromium HTTPS à 390 et 1440 px. Voir les [preuves de parité](historique.md). Ni généralisation aux autres pages ni modification du workflow.
+
+**Sous-phase 3.5a — validée localement.** La [consultation](../../pages/idees/index.php) et l’[impression](../../pages/print-liste/index.php) préparent les données avant le rendu via le [même contrôleur](../../src/Controller/IdeaListController.php). Les pages d’édition sont hors périmètre. Voir les [preuves fonctionnelles, visuelles et d’assemblage](historique.md#sous-phase-35a).
+
+**Sous-phase 3.5b — validée localement.** Les formulaires de [liste](../../pages/modif-listes/index.php) et d'[idée](../../pages/modif-idees/index.php) utilisent chacun un contrôleur et un template distincts. Les validations, autorisations, services et transactions restent inchangés. Voir les [preuves et limites](historique.md#sous-phase-35b). T13 et T14 restent ouverts.
+
+**Sous-phase 3.5c — validée localement.** Les routes de connexion, inscription, compte et récupération conservent leurs décisions HTTP et leurs services ; leurs templates sont séparés. Les lectures du compte sont préparées par [ProfileController](../../src/Controller/ProfileController.php). Voir les [preuves et limites](historique.md#sous-phase-35c). T13 et T14 restent ouverts.
+
+**Phase 2, 18 décembre :** le [banc isolé et son journal](../security/environnement-phase-2.md) remplacent le blocage « pas de moteur local ». Ne pas confondre preuve sur fixtures et validation d'hébergement. Pour chaque extraction de phase 3, conserver les tests de contrôleurs et ajouter un parcours sur le moteur pour la règle extraite.
+
 **Établi le 3 novembre 2026** à partir de l’[audit](audit.md) de `develop` au commit `614eb9c`. Ce backlog est une proposition : aucun ticket ne constitue une autorisation de modification du code. Les dépendances sont des conditions techniques ou de décision ; les éléments P0 peuvent être préparés en parallèle, mais chaque implémentation reste un incrément séparé à valider.
 
 ## Lecture et suivi
+
+### État du 18 décembre 2026 — phase 1 sur develop
+
+Le [bilan de phase 1](../security/verification-phase-1-2026-12-18.md) fait foi pour le code local après `5e55ec0`. Les fiches et états précédents restent historiques. **Aucune validation distante.**
+
+| Tickets | Preuve locale | Critère restant avant clôture |
+| --- | --- | --- |
+| T0 / T7 | Pas de purge ni restauration dans cet incrément. | Restauration isolée démontrée ; inventaire serveur et retrait des anciens cron et fichiers. |
+| T1 / T9 | Authentification historique, rôles, session liée au hachage, inscription et profil transactionnels, contrôles CGI. | Tester schéma, collisions concurrentes et reconnexion des anciennes sessions sur la cible isolée. |
+| T2 / T3 / T4 / T5 / T11 | Droits sous verrou, création corrigée, réservations masquées et notifications après validation des écritures. | Deux connexions MariaDB, conflits et rollback réels ; comparer les droits et liens historiques en préproduction. |
+| T6 | 21 scénarios simulés, invalidation sur changement d’identité, une seule consommation attendue. | Migration vérifiée, concurrence, anciennes demandes, CAPTCHA et courrier isolés. |
+| T8 / R8 | Configuration privée et contrôle statique du workflow, sans changement de publication. | Installer et tester les paramètres, coordonner la rotation, imposer artefact minimal, revue, transport chiffré vérifié et repli. |
+| T10 / T12 | Premier accès public sans écriture GET, CSRF, AJAX, contrôles du rendu normal et imprimé. | Recette navigateur avec et sans JS, TLS, Apache, contrôle des journaux et revue des autres contextes de sortie. |
+| T13 à T16 | Hors de cette stabilisation. Autre branche non intégrée. | Comparer les contrats de configuration et les tests avant tout travail ultérieur ; ne pas importer les changements graphiques par inadvertance. |
+
+### Vérifications précédentes
 
 **Vérification du 4 novembre 2026 :** voir le [bilan ticket par ticket](../security/verification-backlog-2026-11-04.md). Les correctifs locaux sont présents, mais toutes les tâches ne sont pas clôturées : T0/T8 restent à valider côté infrastructure et T6 exige encore migration et tests isolés. Reliquats T1 et T4 corrigés ; T2/T11 complétés par transactions, verrouillage et droits administrateurs sans doublons. Les scénarios avec PDO factice ne remplacent pas les tests MariaDB.
 

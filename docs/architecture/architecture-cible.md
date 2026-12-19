@@ -1,5 +1,45 @@
 # Architecture cible : PHP natif structuré
 
+**État local — phase 3 terminée.** Composer fournit l'autoload `App\`. Les routes existantes utilisent des repositories et des services ; le bootstrap PDO, le démarrage des sessions et les composants historiques restent en place. La phase 4 UI/UX peut être préparée localement, sans feu vert de publication : le workflow actuel ne construit pas l'autoload.
+
+Arborescence effectivement introduite :
+
+```text
+composer.json, composer.lock   Configuration PSR-4 et résolution sans dépendance applicative
+src/Controller/                Préparation des données des listes, idées et du compte
+templates/                     Présentation séparée des listes, idées, pages d'identité et administration
+src/Repository/                Comptes, listes, idées, réservations, récupération et notifications
+src/Service/                   Transactions d'identité, listes, idées et notifications administratives
+src/Http/                      Validation des formulaires et de leurs paramètres
+src/Security/                  Rôles de liste et prédicats SQL communs
+src/Support/                   Validations communes
+build/phase3-vendor/           Autoload généré, ignoré par Git et protégé en HTTP
+pages/, scripts/, widgets/     Adaptateurs HTTP, pages statiques et composants communs historiques
+tools/local/                   Construction de l'artefact et tests isolés
+```
+
+### Modèle de migration des listes
+
+1. La [route publique](../../pages/listes/index.php) garde l'ordre session → vérification → compte requis. Elle injecte le PDO existant dans le repository et inclut le template après la préparation des cartes.
+2. Le [contrôleur](../../src/Controller/ListIndexController.php) reçoit le compte vérifié et utilise le [repository existant](../../src/Repository/AccessibleListRepository.php). Le SQL reste responsable de la visibilité, du tri et des suppressions logiques. Le contrôleur sélectionne les propriétaires à afficher sans construire de HTML. Cette lecture ne nécessite ni nouveau service ni transaction.
+3. Le [template](../../templates/listes/index.php) parcourt les cartes déjà préparées. Il applique `safe_output()` aux noms et `rawurlencode()` au paramètre de partage, au moment du rendu. Il conserve les widgets existants : leur contexte historique (notamment le PDO pour les notifications) reste disponible, sans requête de liste dans la vue.
+
+Pour reproduire cette séparation, caractériser d'abord la route existante sur fixtures et en navigateur. Inclure les nouveaux fichiers internes dans l'artefact, tester leur refus HTTP direct et rejouer les mêmes parcours avant de migrer la page suivante.
+
+Les routes de connexion, inscription, compte et récupération restent leurs contrôleurs HTTP : elles gardent validations, décisions de session, redirections et appels aux services. Leurs templates sont séparés ; [ProfileController](../../src/Controller/ProfileController.php) prépare le profil et l'historique avant le rendu, sans déplacer l'autorisation ni les écritures.
+
+La [route administrative](../../pages/admin/index.php) joue aussi le rôle de contrôleur HTTP : elle prépare les destinataires avant le [template](../../templates/admin/index.php). Le service crée les notifications sous transaction puis orchestre les courriels après commit ; un échec d'envoi ne fait pas disparaître les écritures. [ListFormController](../../src/Controller/ListFormController.php) prépare les états d'affichage des droits ; les services et requêtes continuent de contrôler les mutations. Les widgets import, navigation, pied de page et notifications restent partagés ; le widget de notifications conserve sa lecture dédiée. Les pages statiques, l'adaptateur AJAX et les conditions de présentation simples ne justifient pas de nouvelles couches.
+
+Le répertoire généré est distinct du `vendor/` déjà présent sur certains postes. Le bootstrap charge l'autoload et compose les dépendances ; le PDO existant est injecté dans les repositories et services. La vérification de session reçoit son repository et les données de session ; la vérification CSRF reçoit le jeton et les entrées HTTP. Les helpers de rendu gardent leur accès à la session pour produire le champ CSRF.
+
+Les routes appellent les validations HTTP ou communes et gardent le choix du parcours, des réponses et du rendu. Les règles PHP de liste partagent les mêmes rôles que les prédicats SQL réutilisés. Les requêtes gardent les contrôles spécifiques au compte actif, à la liste et à l'idée, et les services conservent les transactions et les verrous. Une vérification PHP destinée à la navigation ne remplace jamais le contrôle d'une écriture.
+
+`NotificationMailer` compose les trois courriels existants et reçoit explicitement le transport `envoiMail` et l'échappement historique : récupération et réservation sans copie, notifications administratives avec copie. Le transport natif et la configuration privée restent dans `scripts/`. Le repository d'authentification charge le compte de session et enregistre l'historique avec l'adresse fournie par la route, dans la transaction de connexion ou d'inscription. `ListAccessRepository` préserve les droits de lecture et l'attribution publique transactionnelle.
+
+Un artefact local a été construit avec Composer et comparé aux fichiers applicatifs des cinq répertoires `pages`, `scripts`, `widgets`, `src` et `templates`. Cette vérification ne valide ni le workflow actuel ni la protection HTTP ou l'installation sur l'hébergement réel.
+
+Avant publication, construire et livrer l'autoload avec le code de la même version, vérifier son emplacement, la protection effective de `src/`, `build/` et des manifestes sur l'hébergement réel, puis tester routes, droits et retour arrière en préproduction. Le workflow FTP actuel ne réalise pas cette construction.
+
 **Proposition du 3 novembre 2026**, fondée sur l’[audit](audit.md) de `develop` au commit `614eb9c`. Elle n’est pas encore validée pour implémentation. Voir le [plan](plan-migration.md), les [tickets](backlog.md) et l’[historique](historique.md).
 
 ## Principes et périmètre
