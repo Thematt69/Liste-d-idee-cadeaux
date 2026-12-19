@@ -48,7 +48,7 @@ include('../../scripts/verif/index.php');
                     <p>La gestion des listes partagées et des idées est accessible depuis vos listes.</p>
                 </nav>
 
-                <?php if (isset($_SESSION['fonction']) && $_SESSION['fonction'] === 'admin') { ?>
+                <?php if (is_administrator($_SESSION['fonction'] ?? null)) { ?>
                     <nav aria-label="Pages d'administration">
                         <h2>Administration</h2>
                         <ul>

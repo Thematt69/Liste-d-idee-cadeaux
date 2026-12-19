@@ -1,0 +1,10 @@
+parameters:
+    level: 1
+    phpVersion: 80235
+    paths:
+        - ../../scripts/auth
+        - ../../scripts/config
+        - ../../scripts/csrf
+        - ../../scripts/output
+        - ../../scripts/mail
+        - ../../src

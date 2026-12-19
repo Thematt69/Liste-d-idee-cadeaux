@@ -22,28 +22,20 @@ if (!isset($_SESSION['id_compte'])) {
 }
 
 // Vérifier que c'est une requête POST avec un ID de notification
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['notif_id'])) {
-    $notif_id = intval($_POST['notif_id']);
+if (\App\Http\RequestValidation::isPost($_SERVER) && isset($_POST['notif_id'])) {
+    $notif_id = $_POST['notif_id'];
     
     // Valider que l'ID de notification est un entier strictement positif
-    if ($notif_id <= 0) {
+    if (!\App\Support\Validation::id($notif_id)) {
         http_response_code(400);
         echo json_encode(['success' => false, 'message' => 'ID de notification invalide']);
         exit();
     }
     
-    // Mettre à jour la notification pour la marquer comme lue
-    $sqlreq = 'UPDATE lic_notif 
-                SET etat = "lu"
-                WHERE id = ? AND id_compte = ? AND etat = "non-lu" AND deleted_to IS NULL';
+    $repository = new \App\Repository\NotificationRepository($bdd);
+    $marked = $repository->markRead($notif_id, $_SESSION['id_compte']);
     
-    $req = $bdd->prepare($sqlreq);
-    $req->execute(array($notif_id, $_SESSION['id_compte']));
-    
-    $affected_rows = $req->rowCount();
-    $req->closeCursor();
-    
-    if ($affected_rows > 0) {
+    if ($marked) {
         echo json_encode(['success' => true]);
         exit();
     } else {

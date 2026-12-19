@@ -24,7 +24,7 @@
                         };
 
                         if (isset($_SESSION['id_compte'])) {
-                            if (($_SESSION['fonction'] ?? null) === 'admin') {
+                            if (is_administrator($_SESSION['fonction'] ?? null)) {
                         ?>
                                 <li class="nav-item">
                                     <a class="nav-link<?php echo $isCurrent('/pages/admin/') ? ' active' : ''; ?>" href="https://family.matthieudevilliers.fr/pages/admin/" <?php echo $isCurrent('/pages/admin/') ? ' aria-current="page"' : ''; ?>>Panel Admin</a>

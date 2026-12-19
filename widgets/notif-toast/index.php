@@ -9,17 +9,8 @@ if (!isset($_SESSION['id_compte'])) {
     return;
 }
 
-// Récupérer les notifications non-lues
-$sqlreq_toast = 'SELECT id, titre, message, created_to
-                FROM lic_notif
-                WHERE id_compte = ? AND etat = "non-lu" AND deleted_to IS NULL
-                ORDER BY created_to DESC';
-
-$req_toast = $bdd->prepare($sqlreq_toast);
-$req_toast->execute(array($_SESSION['id_compte']));
-
-// Récupérer toutes les notifications pour vérifier s'il y en a
-$notifications = $req_toast->fetchAll();
+$notificationRepository = new \App\Repository\NotificationRepository($bdd);
+$notifications = $notificationRepository->unreadForAccount($_SESSION['id_compte']);
 
 // Ne créer le conteneur que s'il y a des notifications
 if (count($notifications) > 0) {
@@ -50,5 +41,4 @@ if (count($notifications) > 0) {
     echo '</div>';
 }
 
-$req_toast->closeCursor();
 ?>

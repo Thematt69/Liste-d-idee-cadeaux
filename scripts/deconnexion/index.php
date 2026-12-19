@@ -14,7 +14,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 require_once __DIR__ . '/../session/index.php';
 require_once __DIR__ . '/../csrf/index.php';
 
-if (!csrf_request_is_valid()) {
+if (!csrf_request_is_valid($_SESSION['csrf_token'] ?? null, $_POST, $_SERVER)) {
     http_response_code(403);
     exit('Requête refusée. Rechargez la page et réessayez.');
 }

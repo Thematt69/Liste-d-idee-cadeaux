@@ -1,34 +1,59 @@
 <?php
 
-function refresh_session_account(PDO $bdd)
+use App\Repository\AuthenticationRepository;
+use App\Support\Validation;
+
+function refresh_session_account(AuthenticationRepository $accounts, array &$session): void
 {
     // Le rôle mémorisé ne constitue jamais une autorisation pour cette requête.
-    unset($_SESSION['fonction']);
-    if (!isset($_SESSION['id_compte'])) {
+    unset($session['fonction']);
+    if (!isset($session['id_compte'])) {
         return;
     }
 
-    $idCompte = $_SESSION['id_compte'];
-    $compte = false;
-    if ((is_int($idCompte) || (is_string($idCompte) && ctype_digit($idCompte)))
-        && (int) $idCompte > 0) {
-        $response = $bdd->prepare('SELECT id, fonction FROM lic_compte WHERE id = ? AND deleted_to IS NULL');
-        try {
-            $response->execute(array($idCompte));
-            $compte = $response->fetch(PDO::FETCH_ASSOC);
-        } finally {
-            $response->closeCursor();
-        }
-    }
+    $idCompte = $session['id_compte'];
+    $compte = Validation::id($idCompte) ? $accounts->findActiveForSession($idCompte) : false;
 
-    if (!$compte) {
-        $_SESSION = array();
+    // Une session antérieure à ce contrôle ne permet pas de dater le dernier changement.
+    if (!$compte || !is_string($session['password_stamp'] ?? null)
+        || !hash_equals(hash('sha256', $compte['motdepasse']), $session['password_stamp'])) {
+        $session = [];
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
         }
         return;
     }
 
-    $_SESSION['id_compte'] = $compte['id'];
-    $_SESSION['fonction'] = $compte['fonction'];
+    $session['id_compte'] = $compte['id'];
+    $session['fonction'] = $compte['fonction'];
+}
+
+function require_account(mixed $accountId): int|string
+{
+    if (!Validation::id($accountId)) {
+        header('Location: https://family.matthieudevilliers.fr/pages/connexion/');
+        exit();
+    }
+    return $accountId;
+}
+
+function is_administrator(mixed $role): bool
+{
+    return $role === 'admin';
+}
+
+function renew_account_session(array &$session, int|string $accountId, string $hash): void
+{
+    if (!session_regenerate_id(true)) {
+        throw new RuntimeException('Renouvellement de session impossible.');
+    }
+    unset($session['csrf_token']);
+    $session['id_compte'] = $accountId;
+    $session['password_stamp'] = hash('sha256', $hash);
+}
+
+// Ne pas faire confiance aux en-têtes de proxy envoyés par le client.
+function connection_address(mixed $address): string
+{
+    return filter_var($address, FILTER_VALIDATE_IP) ?: 'Introuvable';
 }

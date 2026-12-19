@@ -1,0 +1,471 @@
+"""Isolated PHP CLI requests: real pages/session/CSRF, synthetic PDO and mail.
+
+No HTTP server, browser, real SQL, application configuration or mail transport.
+PHP starts without php.ini, with remote URL streams and native mail disabled.
+"""
+import json
+import re
+from urllib.parse import urlencode
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+
+HARNESS = r"""<?php
+$input = json_decode(file_get_contents(__DIR__ . '/request.json'), true);
+$_SERVER = array('HTTPS' => 'on', 'REQUEST_METHOD' => $input['method'], 'DOCUMENT_ROOT' => __DIR__ . '/web',
+    'PHP_SELF' => '/', 'REQUEST_URI' => '/', 'REMOTE_ADDR' => '127.0.0.1');
+$_GET = $input['get'];
+$_POST = $input['post'];
+require __DIR__ . '/web/scripts/session/index.php';
+$original = session_id();
+$csrf = bin2hex(random_bytes(32));
+$_SESSION = array('csrf_token' => $csrf);
+if ($input['account']) {
+    $_SESSION['id_compte'] = $input['account'];
+    $_SESSION['fonction'] = 'admin';
+}
+if (!empty($input['changed'])) { $_SESSION['password_stamp'] = 'outdated'; }
+if ($input['csrf'] === 'header') { $_SERVER['HTTP_X_CSRF_TOKEN'] = $csrf; }
+if ($input['csrf'] === 'form') { $_POST['_csrf_token'] = $csrf; }
+$events = array();
+ob_start();
+register_shutdown_function(static function () use ($original, $csrf) {
+    global $events;
+    $body = ob_get_clean();
+    $cookie = session_get_cookie_params();
+    $checks = array(
+        'status' => http_response_code() ?: 200, 'events' => $events,
+        'secure' => $cookie['secure'] && $cookie['httponly'] && $cookie['samesite'] === 'Strict' && ini_get('session.use_strict_mode'),
+        'regenerated' => $original !== session_id(), 'csrf_rotated' => ($_SESSION['csrf_token'] ?? '') !== $csrf,
+        'account' => $_SESSION['id_compte'] ?? null, 'role' => $_SESSION['fonction'] ?? null,
+        'stamped' => isset($_SESSION['password_stamp']), 'closed' => session_status() !== PHP_SESSION_ACTIVE,
+        'generic' => $body === 'Service temporairement indisponible.',
+        'leak' => str_contains($body, 'fixture-private') || str_contains($body, 'Stack trace') || str_contains($body, __DIR__),
+        'member' => str_contains($body, 'FixtureReader'), 'reserved' => str_contains($body, 'Réservé par') || str_contains($body, 'Déjà réservé') || str_contains($body, 'idea-row-reserved'),
+        'title' => str_contains($body, 'FixtureList'), 'danger' => str_contains($body, '<svg onload=') || str_contains($body, 'href="javascript:'),
+        'safe' => str_contains($body, '&lt;svg'), 'public_form' => str_contains($body, 'name="acces_public"') && str_contains($body, 'name="_csrf_token"'),
+        'bought' => str_contains($body, 'Acheté par Zoé &amp; Léa'),
+        'print_denied' => str_contains($body, "pas les droits nécessaires pour y accéder"),
+        'create' => str_contains($body, 'name="save" value=""'), 'delete_idea' => str_contains($body, 'name="delete"'), 'admin' => str_contains($body, 'Panel Admin'),
+        'sent' => str_contains($body, 'notifications ont bien'), 'mail_error' => str_contains($body, 'Notifications enregistrées'),
+    );
+    if (in_array($GLOBALS['input']['route'], array('pages/admin', 'pages/listes', 'pages/modif-listes', 'pages/modif-idees', 'pages/compte'), true)) {
+        preg_match('~<main\b.*?</main>~s', $body, $main);
+        $checks['main'] = $main[0] ?? '';
+    }
+    echo json_encode($checks);
+});
+set_error_handler(static function ($severity, $message) { throw new ErrorException($message, 0, $severity); });
+class WebPDO extends PDO {
+    private bool $active = false;
+    private string $hash;
+    public function __construct() {
+        global $input;
+        $password = 'fixture&pass';
+        $this->hash = password_hash(!empty($input['legacy']) ? htmlentities($password) : $password, PASSWORD_BCRYPT, array('cost' => 4));
+        if ($input['account'] && empty($input['changed']) && empty($input['unstamped'])) {
+            $_SESSION['password_stamp'] = hash('sha256', $this->hash);
+        }
+    }
+    public function beginTransaction(): bool { $this->active = true; return true; }
+    public function inTransaction(): bool { return $this->active; }
+    public function commit(): bool { global $events; $events[] = 'commit'; $this->active = false; return true; }
+    public function rollBack(): bool { global $events; $events[] = 'rollback'; $this->active = false; return true; }
+    public function lastInsertId(?string $name = null): string|false { return '42'; }
+    public function prepare(string $query, array $options = array()): PDOStatement|false {
+        return new WebStatement($this, preg_replace('/\s+/', ' ', trim($query)));
+    }
+    public function run($q, $p) {
+        global $events, $input;
+        if (substr_count($q, '?') !== count($p) || (str_contains($q, 'FOR UPDATE') && !$this->active)) {
+            throw new LogicException('incorrect binding or transaction');
+        }
+        if (str_starts_with($q, 'SELECT id, fonction, motdepasse')) {
+            if (!empty($input['db_error'])) { throw new RuntimeException('fixture-private'); }
+            return !empty($input['deleted']) ? array() : array(array('id' => 1, 'fonction' => $input['role'], 'motdepasse' => $this->hash));
+        }
+        if (str_starts_with($q, 'SELECT id, motdepasse FROM')) {
+            $account = array('id' => 1, 'motdepasse' => $this->hash);
+            return !empty($input['auth_missing']) ? array()
+                : (!empty($input['auth_ambiguous']) ? array($account, $account) : array($account));
+        }
+        if (str_starts_with($q, 'SELECT motdepasse FROM')) { return array(array('motdepasse' => empty($input['race']) ? $this->hash : 'changed')); }
+        if (str_starts_with($q, 'SELECT id FROM lic_compte WHERE mail')) {
+            return !empty($input['email_exists']) ? array(array('id' => 1)) : array();
+        }
+        if (str_starts_with($q, 'INSERT INTO lic_compte') || str_starts_with($q, 'UPDATE lic_compte SET motdepasse')) {
+            if (str_starts_with($q, 'INSERT') && !empty($input['duplicate_email'])) {
+                $error = new PDOException('fixture duplicate');
+                $error->errorInfo = array('23000', 1062);
+                throw $error;
+            }
+            $hash = str_starts_with($q, 'INSERT') ? $p[2] : $p[0];
+            if (!$this->active || !password_verify('fixture&pass', $hash)) { throw new LogicException('password'); }
+            $events[] = 'raw_hash'; return array();
+        }
+        if (str_starts_with($q, 'INSERT INTO lic_connexion')) {
+            if (!empty($input['history_failure'])) { throw new RuntimeException('fixture-private'); }
+            $events[] = 'history:' . $p[0]; return array();
+        }
+        if (str_starts_with($q, 'SELECT id FROM lic_compte WHERE id = ? AND fonction')) {
+            return empty($input['revoked']) ? array(array('id' => 1)) : array();
+        }
+        if (str_starts_with($q, 'SELECT id, mail FROM lic_compte')) {
+            return array(array('id' => 2, 'mail' => !empty($input['missing_mail']) ? '' : 'a@example.invalid'), array('id' => 3, 'mail' => 'b@example.invalid'));
+        }
+        if (str_starts_with($q, 'INSERT INTO lic_notif')) {
+            if (!empty($input['notification_error']) && $p[0] == 3) { throw new RuntimeException('fixture-private'); }
+            $events[] = 'notify:' . $p[0]; return array();
+        }
+        if (str_starts_with($q, 'UPDATE lic_notif')) {
+            if ($p !== array('8', 1) || !str_contains($q, 'id_compte = ?')) { throw new LogicException('notif_scope'); }
+            $events[] = 'ack'; return array();
+        }
+        if (str_starts_with($q, 'SELECT lic_liste.nom as nom')) {
+            if ($p != [1]) { throw new LogicException('list_scope'); }
+            return isset($input['owners']) ? [['id' => 10, 'nom' => 'Id&eacute;e & <Test>', 'lien_partage' => 'a /&?']] : [];
+        }
+        if (str_starts_with($q, 'SELECT lic_compte.prenom') && isset($input['owners'])) {
+            if ($p !== [10]) { throw new LogicException('owner_scope'); }
+            return $input['owners'];
+        }
+        if (str_starts_with($q, 'SELECT lic_liste.id, lic_liste.nom, lic_liste.partage')
+            && str_contains($q, 'FROM lic_autorisation INNER JOIN lic_liste')) {
+            $events[] = 'editable';
+            return empty($input['absent']) && $input['right'] === 'proprietaire'
+                ? array(array('id' => 10, 'nom' => 'Liste <test>', 'partage' => $input['visibility'] ?? 'limite', 'droit' => 'proprietaire'))
+                : array();
+        }
+        if ($input['route'] === 'pages/modif-listes' && str_starts_with($q, 'SELECT id,prenom,nom,mail')) {
+            $events[] = 'candidates';
+            return array(array('id' => 2, 'prenom' => 'Zoé', 'nom' => 'Test', 'mail' => 'a@example.invalid'));
+        }
+        if ($input['route'] === 'pages/admin' && str_starts_with($q, 'SELECT id,prenom,nom,mail')) {
+            return array(array('id' => 2, 'prenom' => 'Zoé <test>', 'nom' => 'Fixture', 'mail' => 'a@example.invalid'));
+        }
+        if (str_starts_with($q, 'SELECT lic_compte.id as compteId')) {
+            $events[] = 'rights';
+            return $input['rights'] ?? array(array('compteId' => 2, 'authId' => 3, 'mail' => 'a@example.invalid',
+                'droit' => 'lecteur', 'created_to' => '2020-01-02 12:00:00', 'fonction' => 'client'));
+        }
+        if (str_starts_with($q, 'SELECT lic_liste.id, lic_liste.nom, lic_liste.partage')) {
+            if (!str_contains($q, 'ORDER BY (lic_autorisation.type = "proprietaire") DESC')) { throw new LogicException('owner_priority'); }
+            return !empty($input['absent']) ? array() : array(array('id' => 10, 'nom' => 'FixtureList',
+                'partage' => 'public', 'droit' => $input['right']));
+        }
+        if (str_starts_with($q, 'INSERT INTO lic_autorisation')) {
+            if (!$this->active || !str_contains($q, '"lecteur"')) { throw new LogicException('public_grant'); }
+            $events[] = 'grant'; return array();
+        }
+        if (str_starts_with($q, 'SELECT lic_autorisation.type as droit')) {
+            return array(array('id' => 101, 'nom' => 'Idea <test>', 'partage' => 'link', 'droit' => $input['right'],
+                'is_buy' => $input['idea_bought'] ?? 0, 'buy_from' => $input['idea_reserver'] ?? 6));
+        }
+        if (str_contains($q, 'FROM lic_idee WHERE id_liste')) {
+            if (!str_contains($q, 'THEN NULL ELSE buy_from') || $p !== array($input['right'] ?? 'lecteur', 10)) { throw new LogicException('privacy'); }
+            // Même si le pilote renvoie un identifiant, le rendu doit rester confidentiel.
+            return array(array('id' => 101, 'nom' => '<svg onload=1>', 'commentaire' => 'test', 'lien' => 'javascript:bad',
+                'price' => '10', 'is_buy' => !empty($input['bought']), 'buy_from' => 6));
+        }
+        if (str_starts_with($q, 'SELECT prenom FROM lic_compte')) { $events[] = 'lookup'; return array(array('prenom' => 'FixtureReader')); }
+        if (str_starts_with($q, 'SELECT prenom,nom,mail FROM lic_compte')) {
+            if ($p !== [1]) { throw new LogicException('profile_scope'); }
+            $events[] = 'profile';
+            return empty($input['profile_missing'])
+                ? [['prenom' => 'Zo&eacute; <test>', 'nom' => 'Fixture', 'mail' => 'a@example.invalid']] : [];
+        }
+        if (str_starts_with($q, 'SELECT connected_to,adresse_ip_v4 FROM lic_connexion')) {
+            if ($p !== [1]) { throw new LogicException('history_scope'); }
+            $events[] = 'connections';
+            return [['connected_to' => '2020-01-02 12:34:56', 'adresse_ip_v4' => '127.0.0.1']];
+        }
+        if (str_contains($q, 'FROM lic_notif') || str_starts_with($q, 'SELECT id,prenom,nom,mail')
+            || str_starts_with($q, 'SELECT lic_compte.prenom')) { return array(); }
+        throw new LogicException('unexpected_query');
+    }
+}
+class WebStatement extends PDOStatement {
+    private array $rows = array();
+    public function __construct(private WebPDO $db, private string $q) {}
+    public function execute(?array $params = null): bool { $this->rows = $this->db->run($this->q, $params ?? array()); return true; }
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed { return array_shift($this->rows) ?? false; }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows; }
+    public function closeCursor(): bool { return true; }
+    public function rowCount(): int { return 1; }
+}
+function fixture_mail($to, $subject, $body, $headers) {
+    global $input, $events;
+    if (str_contains($body, '<svg onload=') || !str_contains($headers, 'Bcc: c@example.invalid')) {
+        throw new LogicException('mail_html_or_headers');
+    }
+    $events[] = 'mail';
+    return empty($input['mail_error']);
+}
+chdir(__DIR__ . '/web/' . $input['route']);
+require $input['file'];
+"""
+
+
+def check_cgi(base):
+    """Inspect real CGI headers and session files. HTTPS is simulated, no listener."""
+    cgi = shutil.which("php-cgi")
+    if not cgi:
+        print("SKIP: php-cgi unavailable; cookie headers not verified")
+        return
+    web = base / "web"
+    (web / "start.php").write_text(
+        "<?php require 'scripts/session/index.php'; require 'scripts/csrf/index.php';"
+        "$_SESSION['id_compte'] = 1; echo csrf_token();", encoding="utf-8")
+
+    def request(script, cookie="", post=None, https="on"):
+        body = urlencode(post or {}).encode()
+        target = web / script
+        env = {
+            **os.environ, "REDIRECT_STATUS": "200", "REQUEST_METHOD": "POST" if post is not None else "GET",
+            "SCRIPT_FILENAME": str(target), "SCRIPT_NAME": "/" + script, "DOCUMENT_ROOT": str(web),
+            "REQUEST_URI": "/" + script, "SERVER_PROTOCOL": "HTTP/1.1", "SERVER_NAME": "test.invalid",
+            "HTTP_COOKIE": cookie, "HTTPS": https, "CONTENT_LENGTH": str(len(body)),
+            "CONTENT_TYPE": "application/x-www-form-urlencoded", "LIC_CONFIG_FILE": "",
+        }
+        result = subprocess.run([cgi, "-n", "-d", "disable_functions=mail", "-d", "allow_url_fopen=0",
+                                 "-d", "session.save_path=" + str(base / "sessions")], cwd=target.parent,
+                                env=env, input=body, capture_output=True, timeout=15,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        assert not result.returncode, "CGI request failed"
+        headers, _, content = result.stdout.decode().replace("\r\n", "\n").partition("\n\n")
+        return headers.lower(), content
+
+    headers, token = request("start.php")
+    assert re.fullmatch("[a-f0-9]{64}", token) and all(key in headers for key in ("secure", "httponly", "samesite=strict"))
+    cookie = "PHPSESSID=" + re.search(r"set-cookie: phpsessid=([^;]+)", headers)[1]
+    session = base / "sessions" / ("sess_" + cookie.split("=")[1])
+    assert session.is_file()
+    logout = "scripts/deconnexion/index.php"
+    assert "status: 405" in request(logout, cookie)[0]
+    assert "status: 403" in request(logout, cookie, {})[0]
+    assert "status: 307" in request(logout, cookie, {}, https="off")[0] and session.is_file()
+    headers, _ = request(logout, cookie, {"_csrf_token": token})
+    assert "status: 303" in headers and "max-age=0" in headers and not session.exists()
+    assert "status: 403" in request(logout, cookie, {"_csrf_token": token})[0]
+    headers, content = request("pages/connexion/index.php")
+    assert "status: 503" in headers and content == "Service temporairement indisponible."
+    print("OK: 7 CGI requests; cookie attributes, logout, replay, generic 503 (simulated HTTPS)")
+
+
+def run_checks():
+    checked = 0
+    with tempfile.TemporaryDirectory(prefix="lic-web-") as directory:
+        base = Path(directory)
+        web = base / "web"
+        for folder in ("scripts", "pages", "widgets", "src", "templates"):
+            for path in (ROOT / folder).rglob("*.php"):
+                target = web / path.relative_to(ROOT)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                source = path.read_text(encoding="utf-8")
+                if path.parent.name == "verif":
+                    start = source.index("$bdd = new PDO(")
+                    source = source[:start] + "$bdd = new WebPDO();\n" + source[source.index("unset($database);"):]
+                if path.parent.name == "mail":
+                    assert source.count("@mail(") == 1
+                    source = source.replace("@mail(", "fixture_mail(")
+                assert "new PDO(" not in source
+                target.write_text(source, encoding="utf-8")
+        autoload = web / "build" / "phase3-vendor" / "autoload.php"
+        autoload.parent.mkdir(parents=True)
+        autoload.write_text(
+            "<?php spl_autoload_register(static function ($class) {"
+            " if (str_starts_with($class, 'App\\\\')) {"
+            " require __DIR__ . '/../../src/' . str_replace('\\\\', '/', substr($class, 4)) . '.php';"
+            " } });", encoding="utf-8")
+        (base / "sessions").mkdir()
+        (base / "run.php").write_text(HARNESS, encoding="utf-8")
+        config = {
+            "database": {"host": "db.invalid", "port": 3306, "name": "fixture", "user": "fixture", "password": "fixture-private"},
+            "mail": {"transport": "native", "from": "a@example.invalid", "reply_to": "b@example.invalid", "webmaster": "c@example.invalid"},
+            "recaptcha": {"site_key": "test", "secret_key": "fixture-private"},
+        }
+        private = base / "private.json"
+        private.write_text(json.dumps(config), encoding="utf-8")
+
+        def case(route, post=None, *, get=None, account=1, role="client", csrf="form", right="proprietaire",
+                 path=private, file="index.php", **extra):
+            nonlocal checked
+            params = dict(route=route, file=file, method="POST" if post is not None else "GET",
+                          post=post or {}, get=get or {}, account=account, role=role, csrf=csrf, right=right, **extra)
+            (base / "request.json").write_text(json.dumps(params), encoding="utf-8")
+            env = {**os.environ, "LIC_CONFIG_FILE": str(path)}
+            result = subprocess.run([shutil.which("php"), "-n", "-d", "disable_functions=mail",
+                                     "-d", "allow_url_fopen=0", "-d", "session.save_path=" + str(base / "sessions"),
+                                     str(base / "run.php")], env=env, cwd=base, timeout=15, capture_output=True,
+                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            assert result.returncode == 0, (route, checked)
+            value = json.loads(result.stdout)
+            assert not value["leak"] and value["secure"], (route, checked)
+            checked += 1
+            return value
+
+        lists = "pages/listes"
+        guest = case(lists, account=None)
+        assert guest["status"] == 302 and not guest["main"]
+        empty = case(lists)
+        assert empty["status"] == 200 and ">Mes listes</h1>" in empty["main"] and "<li " not in empty["main"]
+        me = {"id": "1", "prenom": "Moi"}
+        amy = {"id": 2, "prenom": "Am&eacute;lie & <A>"}
+        bob = {"id": 3, "prenom": "Bob"}
+        cam = {"id": 4, "prenom": "Cam"}
+        you = "<strong>&thinsp;vous&thinsp;</strong>"
+        name = "Amélie &amp; &lt;A&gt;"
+        for owners, label in (([], ""), ([me], you), ([amy], name), ([amy, me], name + " et " + you),
+                              ([me, bob], you + " et Bob"), ([amy, bob, me], you + " et 2 autres"),
+                              ([amy, bob, cam], name + " et 2 autres")):
+            result = case(lists, owners=owners)
+            main = result["main"]
+            assert result["status"] == 200 and main.count('class="card h-100"') == 1
+            assert 'href="https://family.matthieudevilliers.fr/pages/idees/?liste=a%20%2F%26%3F"' in main
+            assert ">Idée &amp; &lt;Test&gt;</span>" in main
+            assert re.search(r'<small class="d-block text-body-secondary">de\s*' + re.escape(label) + r'\s*</small>', main)
+
+        page = "pages/connexion"
+        profile = case("pages/compte")
+        assert profile["events"] == ["profile", "connections"]
+        assert "Zoé &lt;test&gt; FIXTURE" in profile["main"] and "02/01/2020 12:34:56" in profile["main"]
+        missing_profile = case("pages/compte", profile_missing=True)
+        assert missing_profile["events"] == ["profile"]
+        credentials = {"Mail": "test@example.invalid", "MDP": "fixture&pass"}
+        for legacy in (False, True):
+            v = case(page, credentials, legacy=legacy, account=None)
+            assert v["account"] == 1 and v["stamped"] and v["regenerated"] and v["csrf_rotated"]
+            assert v["events"] == (["raw_hash"] if legacy else []) + ["history:1", "commit"]
+        for bad in ([], "", "wrong", "pass\0bad"):
+            v = case(page, {**credentials, "MDP": bad}, account=None)
+            assert not v["events"] and not v["account"] and v["status"] == 200
+        v = case(page, credentials, account=None, race=True, legacy=True)
+        assert not v["account"] and v["events"] == ["rollback"]
+        for options in ({"auth_missing": True}, {"auth_ambiguous": True}):
+            v = case(page, credentials, account=None, **options)
+            assert not v["account"] and not v["events"]
+        v = case(page, credentials, account=None, history_failure=True, legacy=True)
+        assert v["generic"] and v["status"] == 503 and not v["account"]
+        assert v["events"] == ["raw_hash", "rollback"]
+        signup = {**credentials, "Nom": "Test", "Prénom": "Bob", "CGU": "on"}
+        v = case("pages/inscription", signup, account=None)
+        assert v["account"] == "42" and v["regenerated"] and v["csrf_rotated"] and v["events"] == ["raw_hash", "history:42", "commit"]
+        v = case("pages/inscription", signup, account=None, history_failure=True)
+        assert v["generic"] and v["status"] == 503 and not v["account"] and v["events"][-1] == "rollback"
+        v = case("pages/inscription", signup, account=None, email_exists=True)
+        assert not v["account"] and not v["events"] and v["status"] == 200
+        v = case("pages/inscription", signup, account=None, duplicate_email=True)
+        assert not v["account"] and v["events"] == ["rollback"] and v["status"] == 200
+        for fields in ({"CGU": ""}, {"Prénom": []}, {"MDP": "a" * 73}):
+            v = case("pages/inscription", {**signup, **fields}, account=None)
+            assert not v["account"] and not v["events"]
+        for options in ({"deleted": True}, {"account": ["1"]}, {"changed": True}, {"unstamped": True}):
+            v = case("pages/admin", **options)
+            assert v["regenerated"] and not v["account"] and not v["role"] and not v["admin"]
+        assert not case("pages/admin")["admin"]
+        admin_page = case("pages/admin", role="admin")
+        assert admin_page["admin"] and 'value="2">Zoé &lt;test&gt; FIXTURE - a@example.invalid</option>' in admin_page["main"]
+        assert 'name="_csrf_token"' in admin_page["main"] and 'value="tous"' in admin_page["main"]
+        v = case("pages/admin", db_error=True)
+        assert not v["admin"] and v["generic"] and v["status"] == 503
+        admin = {"Comptes": ["tous"], "Titre": "<svg onload=1>", "Message": "Test"}
+        v = case("pages/admin", admin, role="admin")
+        assert v["events"] == ["notify:2", "notify:3", "commit", "mail", "mail"] and v["sent"]
+        v = case("pages/admin", admin, role="admin", mail_error=True)
+        assert v["mail_error"] and not v["sent"] and v["events"] == ["notify:2", "notify:3", "commit", "mail", "mail"]
+        v = case("pages/admin", admin, role="admin", missing_mail=True)
+        assert v["mail_error"] and v["events"] == ["notify:2", "notify:3", "commit", "mail"]
+        v = case("pages/admin", admin, role="admin", notification_error=True)
+        assert v["generic"] and v["events"] == ["notify:2", "rollback"]
+        v = case("pages/admin", admin, role="admin", revoked=True)
+        assert v["status"] == 403 and v["events"] == ["rollback"]
+        for ids in (["2", "tous"], ["2", "2"], "2", ["2abc"], [[]]):
+            v = case("pages/admin", {**admin, "Comptes": ids}, role="admin")
+            assert v["status"] == 400 and not v["events"]
+        link = {"liste": "old-link"}
+        for route in ("pages/idees", "pages/print-liste"):
+            v = case(route, get=link)
+            assert v["safe"] and not v["danger"] and not v["member"] and not v["reserved"] and not v["events"]
+            for role in ("lecteur", "moderateur"):
+                v = case(route, get=link, right=role)
+                assert v["safe"] and v["member"] and v["reserved"] and v["events"] == ["lookup"]
+            v = case(route, get=link, bought=True, owners=[{"id": 1, "prenom": "Zoé & Léa"}])
+            assert v["bought"] and not v["member"] and not v["events"]
+            v = case(route, get=link, absent=True)
+            assert not v["title"] and not v["member"] and not v["safe"]
+        for options in ({"get": link, "right": None}, {"get": {"liste": []}}, {}):
+            v = case("pages/print-liste", **options)
+            assert v["status"] == 200 and v["print_denied"] and not v["events"] and not v["safe"]
+        owner_idea = case("pages/modif-idees", get={"idee": "101"})
+        moderator_idea = case("pages/modif-idees", get={"idee": "101"}, right="moderateur")
+        assert owner_idea["status"] == 200 and owner_idea["delete_idea"] and not owner_idea["reserved"]
+        assert moderator_idea["status"] == 200 and not moderator_idea["delete_idea"]
+        assert 'Idea &lt;test&gt;' in owner_idea["main"] and 'name="Achat"' in owner_idea["main"]
+        assert "Déjà réservé" in moderator_idea["main"] and "checked disabled" in moderator_idea["main"]
+        mine = case("pages/modif-idees", get={"idee": "101"}, right="moderateur", idea_reserver=1)
+        assert "Je réserve cette idée" in mine["main"] and 'id="LabelAchat" checked' in mine["main"]
+        bought = case("pages/modif-idees", get={"idee": "101"}, right="moderateur", idea_bought=1)
+        assert "Déjà acheté par le propriétaire" in bought["main"]
+        denied_idea = case("pages/modif-idees", get={"idee": "101"}, right="lecteur")
+        assert denied_idea["status"] == 302 and not denied_idea["main"]
+        assert case("pages/modif-idees", get=link)["create"]
+        list_form = "pages/modif-listes"
+        assert case(list_form)["create"]
+        duo = case(list_form, get={"type": "duo"})
+        assert duo["events"] == ["candidates"] and "Zoé TEST - a@example.invalid" in duo["main"]
+        owner = case(list_form, get=link)
+        assert owner["events"] == ["editable", "rights"] and "Liste &lt;test&gt;" in owner["main"]
+        assert "a@example.invalid" in owner["main"] and "02/01/2020 12:00:00" in owner["main"]
+        for account_id, role, function, role_disabled, removal_disabled in (
+            (2, "lecteur", "client", False, False),
+            (2, "lecteur", "admin", True, False),
+            (2, "proprietaire", "client", True, True),
+            (1, "lecteur", "client", False, True),
+        ):
+            rights = [{"compteId": account_id, "authId": 3, "mail": "a@example.invalid",
+                       "droit": role, "created_to": "2020-01-02 12:00:00", "fonction": function}]
+            main = case(list_form, get=link, rights=rights)["main"]
+            select = re.search(r'<select[^>]+name="new_droit"[^>]*>', main).group()
+            removal = re.search(r'<button[^>]+name="share_delete"[^>]*>', main).group()
+            assert ("disabled" in select) == role_disabled and ("disabled" in removal) == removal_disabled
+            assert (">ADMIN</span>" in main) == (function == "admin")
+        assert case(list_form, get=link, visibility="prive")["events"] == ["editable"]
+        denied = case(list_form, get={**link, "type": "duo"}, right="lecteur")
+        assert denied["events"] == ["editable"] and "Vous n'avez pas les droits" in denied["main"]
+        v = case("pages/idees", get=link, right=None)
+        assert v["public_form"] and not v["events"]
+        for csrf in ("none", "form"):
+            v = case("pages/idees", {"acces_public": "1"}, get=link, right=None, csrf=csrf)
+            assert v["events"] == (["grant", "commit"] if csrf == "form" else [])
+            assert v["status"] == (303 if csrf == "form" else 403)
+        ajax = "scripts/mark-notif-read"
+        for bad in ("0", "8xyz", "9.0", [], "-1", "9223372036854775808"):
+            v = case(ajax, {"notif_id": bad}, csrf="header")
+            assert v["status"] == 400 and not v["events"]
+        assert case(ajax, {"notif_id": "8"}, csrf="header")["events"] == ["ack"]
+        assert case(ajax, {"notif_id": "8"}, csrf="none")["status"] == 403
+        assert case("scripts/deconnexion", path="")["status"] == 405
+        assert case("scripts/deconnexion", {}, csrf="none", path="")["status"] == 403
+        v = case("scripts/deconnexion", {}, path="")
+        assert not v["account"] and v["closed"] and v["status"] == 303
+        for code in (401, 403, 404):
+            assert not case("pages/erreur", file=str(code) + ".php", account=None)["generic"]
+        for path, content in ((web / "config.json", config), (base / "broken.json", {}),
+                              (base / "bad-host.json", {**config, "database": {**config["database"], "host": "db;port=1"}}),
+                              (base / "bad-mail.json", {**config, "mail": {**config["mail"], "from": "invalid\n"}})):
+            path.write_text(json.dumps(content), encoding="utf-8")
+            v = case(page, path=path, account=None)
+            assert v["status"] == 503 and v["generic"]
+        assert case(page, path="", account=None)["generic"]
+        v = case("pages/reset-password", account=None)
+        assert v["status"] == 200 and not v["generic"]
+        check_cgi(base)
+        print(f"OK: {checked} isolated CLI page, session, CSRF, configuration and rendering scenarios")
+
+
+if __name__ == "__main__":
+    run_checks()

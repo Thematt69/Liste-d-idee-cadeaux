@@ -1,0 +1,354 @@
+"""Black-box HTTPS + MariaDB integration on an ephemeral Compose project."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import base64
+import hashlib
+import json
+import re
+import secrets
+import ssl
+import subprocess
+import sys
+import threading
+from urllib.error import HTTPError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import Request, urlopen
+
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.support.ui import Select, WebDriverWait
+
+ORIGIN = "https://localhost:8443"
+LIMITED = "/pages/idees/?liste=" + "1" * 32
+CA = "/run/lic/tls.crt"
+TLS = ssl.create_default_context(cafile=CA)
+PASSWORD = Path("/run/lic/fixture-password").read_text()
+MAIL = "http://mail:8025/api/v1/"
+
+def mail(path):
+    with urlopen(MAIL + path, timeout=5) as response:
+        return json.load(response)
+
+def run(layout_only=False, edit_layout=False, identity_layout=False):
+    # Trust ONLY the public key of this project's generated certificate in Chromium.
+    pub = subprocess.check_output(["openssl","x509","-in",CA,"-pubkey","-noout"])
+    der = subprocess.check_output(["openssl","pkey","-pubin","-outform","DER"], input=pub)
+    options = webdriver.ChromeOptions()
+    options.add_experimental_option("prefs", {"credentials_enable_service": False,
+                                               "profile.password_manager_enabled": False})
+    for flag in ("--headless","--window-size=1440,1000","--no-sandbox","--disable-background-networking","--disable-dev-shm-usage",
+                 "--ignore-certificate-errors-spki-list=" + base64.b64encode(hashlib.sha256(der).digest()).decode()):
+        options.add_argument(flag)
+    driver = webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
+    driver.set_page_load_timeout(15)
+    driver.implicitly_wait(3)
+    def visit(path):
+        driver.get(ORIGIN + path)
+        assert urlsplit(driver.current_url).netloc == "localhost:8443"
+    def field(name):
+        return driver.find_element(By.NAME, name)
+    def submit(form_field):
+        driver.execute_script("window.licTestSubmitting = true")
+        button = form_field.find_element(By.XPATH, "./ancestor::form").find_element(By.CSS_SELECTOR, "button[type=submit]")
+        driver.execute_script("arguments[0].scrollIntoView({block:'center',behavior:'instant'})", button)
+        button.click()
+        WebDriverWait(driver, 10).until(lambda _: driver.execute_script(
+            "return !window.licTestSubmitting && document.readyState === 'complete'"))
+    def login(role, password=PASSWORD):
+        driver.delete_all_cookies()
+        visit("/pages/connexion/")
+        before = driver.get_cookie("PHPSESSID")
+        field("Mail").clear()
+        field("MDP").clear()
+        field("Mail").send_keys(role+"@example.invalid")
+        field("MDP").send_keys(password)
+        submit(field("MDP"))
+        WebDriverWait(driver, 5).until(lambda _: urlsplit(driver.current_url).path == "/pages/listes/",
+                                       "Login did not redirect: " + role)
+        after = driver.get_cookie("PHPSESSID")
+        assert after["secure"] and after["httpOnly"] and after["sameSite"] == "Strict"
+        assert before["value"] != after["value"]
+        return after["value"]
+    def body():
+        return driver.find_element(By.TAG_NAME, "body").text
+    def actor(role):
+        cookie = login(role)
+        visit(LIMITED)
+        csrf = driver.find_element(By.CSS_SELECTOR,'meta[name=csrf-token]').get_attribute("content")
+        return cookie, csrf
+    def check_list_layout():
+        main = driver.find_element(By.ID, "main-content")
+        cards = main.find_elements(By.CSS_SELECTOR, ".card .list-card-link")
+        assert [card.text for card in cards] == ["Liste limite", "Liste prive", "Liste public"]
+        assert [card.get_attribute("href") for card in cards] == [
+            ORIGIN + "/pages/idees/?liste=" + digit * 32 for digit in "132"]
+        assert [link.get_attribute("href") for link in main.find_elements(By.CSS_SELECTOR, ".btn")] == [
+            ORIGIN + "/pages/modif-listes/?type=" + kind for kind in ("solo", "duo")]
+        for width in (390, 1440):
+            driver.set_window_size(width, 1000)
+            driver.execute_async_script("document.fonts.ready.then(arguments[0])")
+            boxes = [card.find_element(By.XPATH, "./ancestor::li").rect for card in cards]
+            axis = "x" if width == 390 else "y"
+            assert len({box[axis] for box in boxes}) == 1
+            assert len({box["y" if axis == "x" else "x"] for box in boxes}) == len(cards)
+            print(f"Mes listes {width}px: " + hashlib.sha256(main.screenshot_as_png).hexdigest(), flush=True)
+
+    try:
+        if identity_layout:
+            for path, state in (
+                ("/pages/connexion/", "connexion"),
+                ("/pages/inscription/", "inscription"),
+                ("/pages/reset-password/", "recuperation"),
+                ("/pages/reset-password/?reset=invalid", "lien-invalide"),
+            ):
+                driver.delete_all_cookies()
+                visit(path)
+                for width in (390, 1440):
+                    driver.set_window_size(width, 1000)
+                    driver.execute_async_script("document.fonts.ready.then(arguments[0])")
+                    capture = driver.find_element(By.ID, "main-content").screenshot_as_png
+                    print(f"identity-layout {state} {width}px: " + hashlib.sha256(capture).hexdigest(), flush=True)
+            login("owner")
+            visit("/pages/compte/")
+            driver.execute_script(
+                "const rows = document.querySelectorAll('tbody tr');"
+                "rows.forEach((row, index) => { if (index) { row.remove(); return; }"
+                "row.cells[0].textContent = '01/01/2020 00:00:00';"
+                "row.cells[1].textContent = '127.0.0.1';})"
+            )
+            for width in (390, 1440):
+                driver.set_window_size(width, 1000)
+                driver.execute_async_script("document.fonts.ready.then(arguments[0])")
+                capture = driver.find_element(By.ID, "main-content").screenshot_as_png
+                print(f"identity-layout compte {width}px: " + hashlib.sha256(capture).hexdigest(), flush=True)
+            return
+        if edit_layout:
+            for role, paths in (
+                ("owner", ("/pages/modif-listes/?type=solo", "/pages/modif-listes/?type=duo",
+                           LIMITED.replace("/idees/", "/modif-listes/"),
+                           LIMITED.replace("/idees/", "/modif-idees/"), "/pages/modif-idees/?idee=2")),
+                ("moderator", ("/pages/modif-idees/?idee=2",)),
+                ("reader", (LIMITED.replace("/idees/", "/modif-listes/"), "/pages/modif-idees/?idee=2")),
+            ):
+                login(role)
+                for path in paths:
+                    visit(path)
+                    for width in (390, 1440):
+                        driver.set_window_size(width, 1000)
+                        driver.execute_async_script("document.fonts.ready.then(arguments[0])")
+                        capture = driver.find_element(By.ID, "main-content").screenshot_as_png
+                        print(f"edit-layout {role} {path.split('?')[0]} {path.split('?')[1].split('=')[0]}"
+                              f" {width}px: " + hashlib.sha256(capture).hexdigest(), flush=True)
+            return
+        # Compare these fixture captures before/after a read-page extraction.
+        driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument",
+            {"source":"window.print=()=>{document.documentElement.dataset.printed='yes'}"})
+        for role in ("owner", "reader"):
+            login(role)
+            for page, selector in (("idees", "main"), ("print-liste", ".container")):
+                visit(LIMITED.replace("/idees/", "/" + page + "/"))
+                assert "Cerf-volant" in body()
+                assert ("Réservé par Reader" in body()) == (role == "reader")
+                if page == "print-liste":
+                    assert driver.execute_script("return document.documentElement.dataset.printed") == "yes"
+                for width in (390, 1440):
+                    driver.set_window_size(width, 1000)
+                    driver.execute_async_script("document.fonts.ready.then(arguments[0])")
+                    capture = driver.find_element(By.CSS_SELECTOR, selector).screenshot_as_png
+                    print(f"{page} {role} {width}px: " + hashlib.sha256(capture).hexdigest(), flush=True)
+        if layout_only:
+            return
+        login("owner")
+        check_list_layout()
+        assert all(name in body() for name in ("Liste limite", "Liste prive", "Liste public"))
+        for path, expected in (("/src/Repository/AccessibleListRepository.php", 403),
+                               ("/src/Controller/ListIndexController.php", 403),
+                               ("/templates/listes/index.php", 403),
+                               ("/src/Controller/IdeaListController.php", 403),
+                               ("/templates/idees/index.php", 403),
+                               ("/templates/idees/acces-public.php", 403),
+                               ("/templates/print-liste/index.php", 403),
+                               ("/src/Controller/ListFormController.php", 403),
+                               ("/src/Controller/IdeaFormController.php", 403),
+                               ("/templates/modif-listes/index.php", 403),
+                               ("/templates/modif-idees/index.php", 403),
+                               ("/src/Controller/ProfileController.php", 403),
+                               ("/templates/connexion/index.php", 403),
+                               ("/templates/inscription/index.php", 403),
+                               ("/templates/compte/index.php", 403),
+                               ("/templates/admin/index.php", 403),
+                               ("/templates/reset-password/index.php", 403),
+                               ("/build/phase3-vendor/autoload.php", 403),
+                               ("/composer.json", 403), ("/composer.lock", 403)):
+            try:
+                urlopen(ORIGIN + path, context=TLS, timeout=5)
+                raise AssertionError("Internal path accessible: " + path)
+            except HTTPError as error:
+                assert error.code == expected, (path, error.code, expected)
+        notif = driver.find_element(By.CSS_SELECTOR, ".notif-close-btn")
+        notif.click()
+        WebDriverWait(driver,5).until(lambda _: not notif.is_displayed())
+        driver.refresh()
+        assert "Notification fictive" not in body()
+        visit(LIMITED)
+        assert "Cerf-volant" in body() and "Réservé par" not in body()
+        visit(LIMITED.replace("/idees/", "/print-liste/"))
+        assert driver.execute_script("return document.documentElement.dataset.printed") == "yes"
+        assert "Cerf-volant" in body() and "Réservé par" not in body()
+        pdf = driver.execute_cdp_cmd("Page.printToPDF", {})
+        assert base64.b64decode(pdf["data"]).startswith(b"%PDF")
+        print("OK HTTPS, session rotation, notification, owner privacy and print PDF", flush=True)
+
+        login("visitor")
+        visit(LIMITED)
+        assert urlsplit(driver.current_url).path == "/pages/erreur/404.php"
+        visit("/pages/idees/?liste="+"2"*32)
+        WebDriverWait(driver,5).until(lambda _: "Ballon" in body())
+        visit("/pages/idees/?liste="+"3"*32)
+        assert "Dominos" not in body() and urlsplit(driver.current_url).path == "/pages/erreur/404.php"
+        actors = [actor(role) for role in ("reader","second")]
+        assert "Réservé par Reader" in body()
+        gate = threading.Barrier(2)
+        def reserve(credentials):
+            cookie, csrf = credentials
+            req = Request(ORIGIN + LIMITED, data=urlencode({"AchatFrom":1,"reservation":"1","_csrf_token":csrf}).encode(),
+                          headers={"Cookie":"PHPSESSID="+cookie})
+            gate.wait(timeout=10)
+            try:
+                with urlopen(req, context=TLS, timeout=15) as result:
+                    return result.status
+            except HTTPError as error:
+                return error.code
+        with ThreadPoolExecutor(2) as pool:
+            result = list(pool.map(reserve, actors))
+        assert sorted(result) == [200,409], "Expected exactly one reservation"
+        driver.refresh()
+        assert "Réservé par "+("Reader" if result[0]==200 else "Second") in body()
+        print("OK public/private/limited lists, concurrent reservation on MariaDB", flush=True)
+
+        old_session = login("visitor")
+        driver.delete_all_cookies()
+        visit("/pages/reset-password/")
+        field("Mail").send_keys("visitor@example.invalid")
+        submit(field("Mail"))
+        assert not mail("messages")["messages"]
+        field("Mail").clear()
+        field("Mail").send_keys("visitor@example.invalid")
+        field("g-recaptcha-response").click()
+        submit(field("Mail"))
+        messages = mail("messages")["messages"]
+        assert len(messages) == 1
+        message = mail("message/"+messages[0]["ID"])
+        assert [x["Address"] for x in message["To"]] == ["visitor@example.invalid"]
+        assert not message.get("Cc") and not message.get("Bcc")
+        link = re.search(r'https://localhost:8443(/pages/reset-password/\?reset=[0-9a-f]{64})', message["HTML"])
+        assert link
+        visit(link[1])
+        new_password = secrets.token_hex(18)
+        field("Mail").send_keys("visitor@example.invalid")
+        field("MDP").send_keys(new_password)
+        submit(field("MDP"))
+        assert "bien été modifié" in body()
+        visit(link[1])
+        assert not field("MDP").is_enabled()
+        driver.add_cookie({"name":"PHPSESSID","value":old_session,"path":"/","secure":True})
+        visit("/pages/listes/")
+        assert urlsplit(driver.current_url).path == "/pages/connexion/"
+        login("visitor",new_password)
+        print("OK CAPTCHA, Mailpit, reset transaction, replay and old session invalidation", flush=True)
+
+        login("moderator")
+        visit("/pages/modif-idees/?idee=2")
+        assert field("Nom").get_attribute("value") == "Cerf-volant"
+        assert not driver.find_elements(By.NAME, "delete")
+        visit("/pages/admin/")
+        assert urlsplit(driver.current_url).path == "/pages/listes/"
+        login("owner")
+        visit("/pages/modif-idees/?idee=2")
+        assert field("delete").is_displayed()
+        field("Achat").click()
+        submit(field("Nom"))
+        messages = mail("messages")["messages"]
+        assert len(messages) == 2
+        cancelled = mail("message/"+messages[0]["ID"])
+        assert [x["Address"] for x in cancelled["To"]] == ["reader@example.invalid"]
+        assert not cancelled.get("Cc") and not cancelled.get("Bcc")
+        login("admin")
+        visit("/pages/admin/")
+        field("Titre").send_keys("Test administratif")
+        field("Message").send_keys("Message de verification")
+        recipients = Select(field("Comptes[]"))
+        recipients.deselect_all()  # "Tous les comptes" is selected by default.
+        recipients.select_by_value("3")
+        submit(field("Titre"))
+        assert "Les notifications ont bien été envoyées." in body()
+        messages = mail("messages")["messages"]
+        assert len(messages) == 3
+        admin_mail = mail("message/"+messages[0]["ID"])
+        assert [x["Address"] for x in admin_mail["To"]] == ["second@example.invalid"]
+        assert [x["Address"] for x in admin_mail["Bcc"]] == ["admin@example.invalid"]
+        print("OK moderator/admin roles, reservation mail without copy and administrative Bcc", flush=True)
+
+        driver.delete_all_cookies()
+        visit("/pages/inscription/")
+        field("Prénom").send_keys("Nouveau")
+        field("Nom").send_keys("Compte")
+        field("Mail").send_keys("new@example.invalid")
+        new_account_password = secrets.token_hex(18)
+        field("MDP").send_keys(new_account_password)
+        field("CGU").click()
+        submit(field("MDP"))
+        assert urlsplit(driver.current_url).path == "/pages/listes/"
+        login("new", new_account_password)
+        print("OK signup and subsequent login on MariaDB", flush=True)
+
+        visit("/pages/compte/")
+        field("Prénom").clear()
+        field("Prénom").send_keys("Modifie")
+        field("MDP").send_keys("wrong-password")
+        submit(field("MDP"))
+        assert "Mot de passe incorrect" in body()
+        assert field("Prénom").get_attribute("value") == "Nouveau"
+        field("Prénom").clear()
+        field("Prénom").send_keys("Modifie")
+        field("Mail").clear()
+        field("Mail").send_keys("modified@example.invalid")
+        field("MDP").send_keys(new_account_password)
+        changed_password = secrets.token_hex(18)
+        field("NewMDP").send_keys(changed_password)
+        submit(field("MDP"))
+        assert "Vos informations ont bien été modifiées." in body()
+        assert field("Prénom").get_attribute("value") == "Modifie"
+        login("modified", changed_password)
+        print("OK profile password check, update and new login on MariaDB", flush=True)
+
+        visit("/pages/modif-listes/?type=solo")
+        field("Nom").send_keys("Liste de verification")
+        Select(field("Partage")).select_by_value("prive")
+        submit(field("Nom"))
+        assert urlsplit(driver.current_url).path == "/pages/idees/"
+        assert "Liste de verification" in body()
+        list_query = urlsplit(driver.current_url).query
+        visit("/pages/listes/")
+        assert "Liste de verification" in body()
+        visit("/pages/modif-listes/?" + list_query)
+        Select(field("Partage")).select_by_value("limite")
+        submit(field("Nom"))
+        visit("/pages/modif-listes/?" + list_query)
+        field("share_email").send_keys("reader@example.invalid")
+        driver.execute_script("window.licTestSubmitting = true")
+        field("share").click()
+        WebDriverWait(driver, 10).until(lambda _: driver.execute_script(
+            "return !window.licTestSubmitting && document.readyState === 'complete'"))
+        assert "L'utilisateur a bien été ajouté." in body()
+        login("reader")
+        visit("/pages/idees/?" + list_query)
+        assert "Liste de verification" in body()
+        print("OK list creation, visibility transition and reader sharing on MariaDB", flush=True)
+    finally:
+        driver.quit()
+
+if __name__ == "__main__":
+    run(layout_only=sys.argv[1:] == ["--read-layout"], edit_layout=sys.argv[1:] == ["--edit-layout"],
+        identity_layout=sys.argv[1:] == ["--identity-layout"])
