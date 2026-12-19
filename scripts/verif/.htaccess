@@ -1,9 +1,2 @@
-
-        AuthType Basic 
-
-        AuthName "Accès sécurisé par un mot de passe:" 
-
-        Require valid-user 
-
-        AuthUserFile "/var/www/matthieudevilliers.fr/htdocs/access/.htpasswd" 
- 
+# Bootstrap interne inclus par PHP, jamais une route Web.
+Require all denied
