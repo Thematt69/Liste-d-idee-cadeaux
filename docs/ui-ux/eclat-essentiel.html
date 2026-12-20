@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="fr">
+
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23762449'/%3E%3Cpath d='M7 14h18v12H7zM6 10h20v4H6zM16 10v16M16 10C7 10 8 3 12 4c2 0 4 3 4 6zm0 0c9 0 8-7 4-6-2 0-4 3-4 6z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <title>Éclat essentiel — maquette interactive</title>
+    <script>if (new URLSearchParams(location.search).get('presentation') === '1') document.documentElement.classList.add('presentation');</script>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #322232;
+        --muted: #594956;
+        --accent: #762449;
+        --accent-hover: #541932;
+        --paper: #fcf7f4;
+        --surface: #fff;
+        --soft: #f9e9ef;
+        --card-bg: #f8d3df;
+        --card-hover: #efb9cb;
+        --border: #75475e;
+        --shadow: #dfb4c6;
+        --success: #17533b;
+        --success-bg: #e8f4ec;
+        --error: #8a1f2c;
+        --error-bg: #fff0ef;
+        --focus: #173a74;
+        --radius: 12px;
+        --edge: 2px solid var(--border);
+        --card-shadow: 4px 4px 0 var(--shadow);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      a {
+        color: var(--accent);
+      }
+
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      summary:focus-visible,
+      [tabindex="-1"]:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .skip {
+        position: absolute;
+        z-index: 20;
+        top: -6rem;
+        left: 1rem;
+        padding: .7rem 1rem;
+        background: var(--ink);
+        color: white;
+        border-radius: var(--radius);
+      }
+
+      .skip:focus {
+        top: .5rem;
+      }
+
+      .demo-banner {
+        padding: .4rem 1rem;
+        background: var(--ink);
+        color: white;
+        text-align: center;
+        font-size: .875rem;
+      }
+
+      .presentation .demo-banner,
+      .presentation .demo-settings,
+      .presentation .about,
+      .presentation .footer-demo {
+        display: none;
+      }
+
+      .site-header {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .nav-inner {
+        max-width: 1160px;
+        margin: auto;
+        padding: .55rem 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: .25rem 1rem;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--accent);
+        font-weight: 800;
+        font-size: 1.3rem;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        margin-right: .6rem;
+        background: var(--accent);
+        border: 1px solid var(--accent);
+        border-radius: var(--radius);
+      }
+
+      .brand-mark path {
+        stroke: #fff;
+      }
+
+      .navigation {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .35rem;
+      }
+
+      .nav-button {
+        min-height: 44px;
+        padding: .5rem .8rem;
+        border: 2px solid transparent;
+        border-radius: var(--radius);
+        background: transparent;
+        color: var(--ink);
+        font-weight: 650;
+      }
+
+      .nav-button:hover,
+      .nav-button[aria-current="page"] {
+        background: var(--soft);
+        border-color: var(--border);
+      }
+
+      main {
+        max-width: 1160px;
+        margin: auto;
+        padding: 1.5rem 1rem 3rem;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        margin-bottom: .35rem;
+        font-size: clamp(1.7rem, 3vw, 2.25rem);
+        line-height: 1.2;
+      }
+
+      h2 {
+        margin-bottom: .4rem;
+        font-size: 1.3rem;
+        line-height: 1.3;
+      }
+
+      h3 {
+        margin-bottom: .35rem;
+        font-size: 1.1rem;
+        line-height: 1.35;
+      }
+
+      p {
+        margin-bottom: .75rem;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .page-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .page-heading p {
+        margin: 0;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .65rem;
+      }
+
+      .button {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 44px;
+        min-width: 44px;
+        padding: .55rem .95rem;
+        border: 2px solid var(--accent);
+        border-radius: var(--radius);
+        background: var(--accent);
+        color: white;
+        box-shadow: 3px 3px 0 var(--shadow);
+        font-weight: 700;
+        text-decoration: none;
+        text-align: center;
+      }
+
+      .button:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .button.secondary {
+        background: var(--surface);
+        color: var(--accent);
+        box-shadow: none;
+      }
+
+      .button.secondary:hover {
+        background: var(--soft);
+      }
+
+      .button:disabled {
+        background: #f1e8ec;
+        border-color: #9f8b96;
+        color: #594956;
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+
+      .back {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin-bottom: .4rem;
+        font-weight: 700;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: space-between;
+        gap: 1rem;
+        margin: 1.5rem 0 1rem;
+      }
+
+      .toolbar p {
+        margin: 0;
+      }
+
+      .field {
+        display: grid;
+        gap: .35rem;
+        font-weight: 650;
+      }
+
+      input,
+      select {
+        max-width: 100%;
+        min-height: 44px;
+        padding: .55rem .7rem;
+        border: var(--edge);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--ink);
+      }
+
+      input[type="search"] {
+        width: min(24rem, 100%);
+      }
+
+      .checkbox {
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        min-height: 44px;
+        font-weight: 600;
+      }
+
+      .checkbox input {
+        min-width: 24px;
+        min-height: 24px;
+        accent-color: var(--accent);
+      }
+
+      .demo-settings,
+      .about {
+        margin: 1.25rem 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+
+      summary {
+        min-height: 44px;
+        padding: .6rem .9rem;
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .settings-body,
+      .about-body {
+        border-top: 1px solid var(--border);
+        padding: 1rem;
+      }
+
+      .about-body a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+
+      .settings-grid {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 1rem;
+      }
+
+      .settings-body p:last-child,
+      .about-body p:last-child {
+        margin-bottom: 0;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+      }
+
+      .card,
+      .panel,
+      dialog {
+        min-width: 0;
+        border: var(--edge);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--card-shadow);
+      }
+
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: .65rem;
+        padding: 1rem;
+      }
+
+      .list-card {
+        padding: 0;
+      }
+
+      .list-link {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: .65rem;
+        height: 100%;
+        padding: 1rem;
+        border-radius: calc(var(--radius) - 2px);
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      .list-link:hover {
+        color: var(--ink);
+      }
+
+      .list-link h3 {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: .18em;
+      }
+
+      .list-link:focus-visible {
+        outline: none;
+      }
+
+      .list-card:focus-within {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+
+      .list-card,
+      #cartes-idees .card {
+        background: var(--card-bg);
+      }
+
+      .list-card {
+        transition: background-color .18s ease, border-color .18s ease;
+      }
+
+      @media (hover: hover) {
+        .list-card:hover {
+          background: var(--card-hover);
+          border-color: var(--accent);
+        }
+      }
+
+      .list-link .tag {
+        align-self: start;
+      }
+
+      .list-link.is-splashing::after {
+        content: "";
+        position: absolute;
+        left: var(--splash-x, 50%);
+        top: var(--splash-y, 50%);
+        width: max(200%, 400px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: rgb(118 36 73 / 20%);
+        pointer-events: none;
+        animation: splash .24s ease-out forwards;
+      }
+
+      @keyframes splash {
+        from {
+          transform: translate(-50%, -50%) scale(0);
+          opacity: 1;
+        }
+
+        to {
+          transform: translate(-50%, -50%) scale(1);
+          opacity: 0;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .list-card {
+          transition: none;
+        }
+
+        .list-link.is-splashing::after {
+          animation: none;
+          display: none;
+        }
+      }
+
+      .card h3,
+      .card p {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .card .actions {
+        margin-top: auto;
+        padding-top: .35rem;
+      }
+
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        gap: .5rem;
+      }
+
+      .tag {
+        display: inline-block;
+        padding: .25rem .55rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--ink);
+        font-size: .875rem;
+        font-weight: 700;
+      }
+
+      .price {
+        font-weight: 750;
+      }
+
+      .panel {
+        padding: 1rem;
+        margin: 1rem 0;
+        border-width: 1px;
+      }
+
+      .role-info {
+        background: var(--soft);
+      }
+
+      .empty {
+        text-align: left;
+      }
+
+      .feedback {
+        margin: 0 0 1rem;
+        padding: .85rem 1rem;
+        border: 2px solid var(--success);
+        border-radius: var(--radius);
+        background: var(--success-bg);
+        color: var(--success);
+        box-shadow: var(--card-shadow);
+      }
+
+      .card .feedback {
+        margin: .35rem 0 0;
+      }
+
+      .feedback p,
+      .error p {
+        margin: 0;
+      }
+
+      .feedback-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .8rem;
+      }
+
+      .error {
+        border-color: var(--error);
+        background: var(--error-bg);
+        color: var(--error);
+      }
+
+      .error .actions {
+        margin-top: .8rem;
+      }
+
+      .status-button {
+        min-width: 44px;
+        min-height: 44px;
+        border: 2px solid currentColor;
+        border-radius: var(--radius);
+        background: transparent;
+        color: inherit;
+        font-weight: 700;
+      }
+
+      dialog {
+        width: min(34rem, calc(100% - 2rem));
+        max-height: calc(100% - 2rem);
+        overflow: auto;
+        padding: 1.25rem;
+        color: var(--ink);
+      }
+
+      dialog::backdrop {
+        background: rgb(25 17 24 / 70%);
+      }
+
+      .palette {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .7rem;
+        padding: 0;
+        list-style: none;
+      }
+
+      .palette li {
+        padding: .55rem .7rem;
+        border: var(--edge);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+
+      .swatch {
+        display: inline-block;
+        width: 1rem;
+        height: 1rem;
+        margin-right: .35rem;
+        border: 1px solid var(--ink);
+        vertical-align: middle;
+      }
+
+      .footer {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .footer-inner {
+        max-width: 1160px;
+        margin: auto;
+        padding: 2rem 1rem 1.25rem;
+      }
+
+      .footer-brand {
+        display: flex;
+        align-items: center;
+        gap: .8rem;
+        margin-bottom: 1.5rem;
+        font-size: 1.25rem;
+        line-height: 1.25;
+      }
+
+      .footer-mark {
+        flex: 0 0 48px;
+        width: 48px;
+        height: 48px;
+        border: 2px solid #fff;
+        border-radius: var(--radius);
+      }
+
+      .footer h2 {
+        font-size: 1rem;
+        margin-bottom: .35rem;
+        color: #fff;
+      }
+
+      .footer ul {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+      }
+
+      .footer a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        max-width: 100%;
+        color: #fff;
+        overflow-wrap: anywhere;
+        text-underline-offset: .15em;
+      }
+
+      .footer a:hover {
+        color: #f9e9ef;
+        text-decoration-thickness: 2px;
+      }
+
+      .footer a:focus-visible {
+        outline-color: #fff;
+      }
+
+      .footer-meta {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #c78da8;
+      }
+
+      .footer-meta p {
+        margin: 0;
+      }
+
+      .footer-demo {
+        margin-top: 1rem;
+        padding-top: .75rem;
+        border-top: 1px solid #c78da8;
+      }
+
+      .footer-demo p {
+        margin: 0;
+      }
+
+      .footer-split {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+        gap: 2rem 3rem;
+      }
+
+      .footer-identity .footer-mark {
+        flex-basis: 72px;
+        width: 72px;
+        height: 72px;
+        background: #fff;
+      }
+
+      .footer-identity .footer-brand {
+        margin-bottom: 1rem;
+      }
+
+      .footer-identity .footer-meta {
+        margin: 0 0 1.25rem;
+        padding: 0;
+        border: 0;
+      }
+
+      .footer-links {
+        display: grid;
+        gap: 1.5rem;
+      }
+
+      .footer-legal {
+        grid-column: 1 / -1;
+      }
+
+      .footer-legal ul {
+        display: flex;
+        gap: 1.5rem;
+      }
+
+      .footer-legal li {
+        min-width: 0;
+      }
+
+      @media (max-width: 750px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .page-heading {
+          align-items: start;
+          flex-direction: column;
+        }
+
+        .footer-split {
+          grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+          gap: 1.5rem;
+        }
+
+        .footer-legal ul {
+          flex-direction: column;
+          gap: 0;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .nav-inner {
+          display: block;
+        }
+
+        .navigation {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.1fr);
+          align-items: stretch;
+          margin-top: .25rem;
+        }
+
+        .nav-button {
+          padding-inline: .2rem;
+          font-size: .875rem;
+        }
+
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .list-link {
+          gap: .35rem;
+          padding: .85rem;
+        }
+
+        #cartes-idees .card {
+          gap: .45rem;
+          padding: .85rem;
+        }
+
+        .toolbar .field,
+        input[type="search"] {
+          width: 100%;
+        }
+
+        .footer-links,
+        .footer-split {
+          grid-template-columns: 1fr;
+          gap: .75rem;
+        }
+
+        .footer-inner {
+          padding-top: 1.5rem;
+        }
+
+        .footer-brand {
+          margin-bottom: 1rem;
+        }
+      }
+
+      @media (forced-colors: active) {
+
+        .button,
+        .card,
+        .panel,
+        dialog,
+        .nav-button[aria-current="page"] {
+          border: 2px solid ButtonText;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <div class="demo-banner">Maquette interactive · Données fictives · Aucun envoi ni enregistrement</div>
+    <header class="site-header">
+      <div class="nav-inner">
+        <a class="brand" href="#listes"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M7 14h18v12H7zM6 10h20v4H6zM16 10v16M16 10C7 10 8 3 12 4c2 0 4 3 4 6zm0 0c9 0 8-7 4-6-2 0-4 3-4 6z"
+              fill="none" stroke="#762449" stroke-width="2" stroke-linejoin="round" />
+          </svg>Listes d’idées cadeau</a>
+        <nav class="navigation" aria-label="Navigation principale">
+          <button class="nav-button" id="nav-listes" type="button" aria-current="page">Mes listes</button>
+          <button class="nav-button" id="nav-notifications" type="button">Notifications</button>
+          <button class="nav-button" id="nav-compte" type="button">Mon compte</button>
+        </nav>
+      </div>
+    </header>
+    <main id="contenu" tabindex="-1">
+      <noscript>
+        <div class="panel error" role="alert">JavaScript est nécessaire pour explorer les écrans et les scénarios de
+          cette maquette.</div>
+      </noscript>
+      <div id="feedback-home">
+        <div id="feedback" class="feedback" hidden>
+          <div class="feedback-inner">
+            <p id="message" role="status" aria-live="polite"></p><button class="status-button" id="fermer-message"
+              type="button" aria-label="Fermer la notification">✕</button>
+          </div>
+        </div>
+      </div>
+      <section id="listes" aria-labelledby="titre-listes">
+        <div class="page-heading">
+          <div>
+            <h1 id="titre-listes" tabindex="-1">Mes listes</h1>
+            <p class="muted">Vos listes et celles de vos proches, au même endroit.</p>
+          </div>
+          <div class="actions"><button class="button" type="button" data-demo="Créer une liste">+ Créer une
+              liste</button><button class="button secondary" type="button" data-demo="Créer une liste en duo">Créer en
+              duo</button></div>
+        </div>
+        <details class="demo-settings">
+          <summary>Explorer les scénarios de démonstration</summary>
+          <div class="settings-body">
+            <p class="muted">Ces commandes ne font pas partie de l’application. Elles changent seulement la maquette.
+            </p>
+            <div class="settings-grid"><label class="field">État des listes <select id="etat-listes">
+                  <option value="normal">Listes disponibles</option>
+                  <option value="vide">Aucune liste</option>
+                  <option value="erreur">Erreur de chargement</option>
+                </select></label></div>
+          </div>
+        </details>
+        <div id="zone-listes">
+          <div class="toolbar">
+            <div>
+              <h2>Vos listes accessibles</h2>
+              <p class="muted">Ouvrez une liste pour voir ses idées.</p>
+            </div><label class="field">Rechercher une liste <input id="recherche" type="search"
+                placeholder="Nom de la liste"></label>
+          </div>
+          <div id="cartes-listes" class="grid">
+            <article class="card list-card" data-search="anniversaire de camille vous"><a class="list-link ouvrir"
+                href="#liste-camille" data-role="proprietaire" aria-label="Anniversaire de Camille, votre liste">
+                <h3>Anniversaire de Camille</h3>
+                <p class="muted">de vous</p><span class="tag">Votre liste</span>
+              </a></article>
+            <article class="card list-card" data-search="noël de louise louise"><a class="list-link ouvrir"
+                href="#liste-louise" data-role="lecteur" aria-label="Noël de Louise, liste partagée">
+                <h3>Noël de Louise</h3>
+                <p class="muted">de Louise</p><span class="tag">Liste partagée</span>
+              </a></article>
+            <article class="card list-card" data-search="idées de sam et alex sam alex"><a class="list-link ouvrir"
+                href="#liste-sam-alex" data-role="moderateur" aria-label="Idées de Sam et Alex, liste en duo">
+                <h3>Idées de Sam et Alex</h3>
+                <p class="muted">de Sam et Alex</p><span class="tag">En duo</span>
+              </a></article>
+          </div>
+          <div id="aucune-liste" class="panel empty" hidden>
+            <h3 id="titre-vide-listes"></h3>
+            <p id="texte-vide-listes"></p><button class="button" id="creer-vide" type="button"
+              data-demo="Créer une liste">Créer une liste</button>
+          </div>
+        </div>
+        <div id="erreur-listes" class="panel error" role="alert" hidden>
+          <h2>Impossible de charger vos listes</h2>
+          <p>Vérifiez votre connexion, puis réessayez. Ceci est une erreur simulée.</p>
+          <div class="actions"><button class="button secondary" id="reessayer-listes" type="button">Réessayer</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="idees" aria-labelledby="titre-idees" hidden>
+        <a class="back" href="#listes" id="retour">← Retour à mes listes</a>
+        <div class="page-heading">
+          <div>
+            <h1 id="titre-idees" tabindex="-1">Idées de Noël de Louise</h1>
+            <p class="muted" id="sous-titre"></p>
+          </div>
+          <div class="actions"><button class="button secondary" type="button"
+              data-demo="Imprimer la liste">Imprimer</button><button class="button secondary" id="modifier-liste"
+              type="button" data-demo="Modifier la liste">Modifier la liste</button><button class="button"
+              id="ajouter-idee" type="button" data-demo="Ajouter une idée">+ Ajouter une idée</button></div>
+        </div>
+        <details class="demo-settings">
+          <summary>Explorer les scénarios de démonstration</summary>
+          <div class="settings-body">
+            <p class="muted">Le rôle et les états sont fictifs. Aucun droit réel n’est modifié.</p>
+            <div class="settings-grid">
+              <label class="field">Rôle <select id="role">
+                  <option value="proprietaire">Propriétaire</option>
+                  <option value="moderateur">Modérateur</option>
+                  <option value="lecteur">Lecteur</option>
+                </select></label>
+              <label class="field">État des idées <select id="etat-idees">
+                  <option value="normal">Idées disponibles</option>
+                  <option value="vide">Aucune idée</option>
+                  <option value="erreur">Erreur de chargement</option>
+                </select></label>
+              <label class="checkbox"><input id="conflit" type="checkbox"> Simuler un conflit à la prochaine
+                réservation</label>
+            </div>
+          </div>
+        </details>
+        <div class="panel role-info">
+          <p id="explication-role"></p>
+        </div>
+        <div id="erreur-idees" class="panel error" role="alert" hidden>
+          <h2>Impossible de charger les idées</h2>
+          <p>Vérifiez votre connexion, puis réessayez. Ceci est une erreur simulée.</p>
+          <div class="actions"><button class="button secondary" id="reessayer-idees" type="button">Réessayer</button>
+          </div>
+        </div>
+        <div id="zone-idees">
+          <div class="toolbar">
+            <div>
+              <h2>Idées cadeaux</h2>
+              <p id="compteur" class="muted"></p>
+            </div>
+          </div>
+          <div id="conflit-message" class="panel error" role="alert" hidden>
+            <h3>Réservation impossible</h3>
+            <p>Cette idée vient d’être réservée par une autre personne. Actualisez les idées avant de réessayer. Ceci
+              est un conflit simulé.</p>
+            <div class="actions"><button class="button secondary" id="actualiser" type="button">Actualiser les
+                idées</button></div>
+          </div>
+          <div id="cartes-idees" class="grid"></div>
+          <div id="aucune-idee" class="panel empty" hidden>
+            <h3>Pas encore d’idée</h3>
+            <p id="texte-vide-idees"></p>
+          </div>
+        </div>
+      </section>
+      <details class="about">
+        <summary>Palette et principes de la proposition</summary>
+        <div class="about-body">
+          <p>Des cartes rose uni, des ombres et une navigation simple : une piste chaleureuse inspirée d’Éclat.</p>
+          <ul class="palette">
+            <li><span class="swatch" style="background:#762449"></span>Prune #762449</li>
+            <li><span class="swatch" style="background:#f8d3df"></span>Cartes #F8D3DF</li>
+            <li><span class="swatch" style="background:#efb9cb"></span>Survol #EFB9CB</li>
+            <li><span class="swatch" style="background:#fcf7f4"></span>Fond #FCF7F4</li>
+            <li><span class="swatch" style="background:#dfb4c6"></span>Ombre #DFB4C6</li>
+          </ul>
+          <p><a href="logos.html">Voir le logo et le favicon retenus</a></p>
+          <p>Les commandes de création, de modification et d’impression sont représentées, mais ne réalisent aucune
+            action. Les réservations sont simulées en mémoire.</p>
+        </div>
+      </details>
+    </main>
+    <footer class="footer" id="footer">
+      <div class="footer-inner">
+        <div class="footer-split">
+          <div class="footer-identity">
+            <div class="footer-brand"><svg class="footer-mark" viewBox="0 0 32 32" aria-hidden="true">
+                <path
+                  d="M7 14h18v12H7zM6 10h20v4H6zM16 10v16M16 10C7 10 8 3 12 4c2 0 4 3 4 6zm0 0c9 0 8-7 4-6-2 0-4 3-4 6z"
+                  fill="none" stroke="#762449" stroke-width="2" stroke-linejoin="round" />
+              </svg><strong>Listes d’idées cadeau</strong></div>
+            <div class="footer-meta">
+              <p>Matthieu Devilliers · Copyright © 2020-<span class="copyright-year">2026</span>
+              </p>
+              <p>
+                <a href="mailto:webmaster@matthieudevilliers.fr">webmaster@matthieudevilliers.fr</a>
+              </p>
+            </div>
+          </div>
+          <div class="footer-links">
+            <nav aria-label="Navigation complémentaire">
+              <h2>Navigation</h2>
+              <ul>
+                <li><a href="https://family.matthieudevilliers.fr/pages/plan-site/">Plan du site</a></li>
+                <li><a href="https://family.matthieudevilliers.fr/pages/accessibilite/">Accessibilité du site actuel :
+                    partiellement conforme</a></li>
+              </ul>
+            </nav>
+            <nav class="footer-legal" aria-label="Informations légales">
+              <h2>Informations légales</h2>
+              <ul>
+                <li><a href="https://family.matthieudevilliers.fr/pages/cgu/">Conditions générales d’utilisation</a>
+                </li>
+                <li><a href="https://family.matthieudevilliers.fr/pages/mentions-legales/">Mentions légales</a></li>
+              </ul>
+            </nav>
+          </div>
+        </div>
+        <div class="footer-demo">
+          <p>Maquette fictive. Les liens ci-dessus ouvrent le site actuel ou votre messagerie.</p>
+          <p><a href="index.html">Comparer les propositions</a> · <a href="logos.html">Voir le logo</a></p>
+        </div>
+      </div>
+    </footer>
+    <dialog id="edition" aria-labelledby="titre-edition" aria-describedby="aide-edition">
+      <h2 id="titre-edition"></h2>
+      <p id="aide-edition"></p>
+      <div class="actions"><button id="reservation-edition" class="button" type="button"></button><button
+          id="fermer-edition" class="button secondary" type="button">Fermer</button></div>
+    </dialog>
+    <dialog id="notifications" aria-labelledby="titre-notifications">
+      <h2 id="titre-notifications">Notifications</h2>
+      <p>Bienvenue dans votre espace cadeaux. Cette notification est fictive.</p>
+      <p class="muted">Aucune notification réelle n’est chargée.</p>
+      <button class="button secondary" id="fermer-notifications" type="button">Fermer</button>
+    </dialog>
+    <script>
+      (() => {
+        const $ = id => document.getElementById(id);
+        const samples = [
+          { name: 'Un beau livre de cuisine', description: 'Des recettes végétariennes à essayer ensemble.', price: '25 €', state: 'available', hasLink: true },
+          { name: 'Une place de spectacle', description: 'Une soirée à choisir selon les envies.', price: 'Prix libre', state: 'mine' },
+          { name: 'Un plaid tout doux', description: 'Pour les soirées lecture.', price: '35 €', state: 'other' },
+          { name: 'Un jeu de société', description: 'À partager en famille.', price: '30 €', state: 'bought' }
+        ];
+        const roleNames = {
+          proprietaire: ['Idées de l’anniversaire de Camille', 'Liste à partage limité · de vous'],
+          moderateur: ['Idées de Sam et Alex', 'Liste à partage limité · de Sam et Alex'],
+          lecteur: ['Idées de Noël de Louise', 'Liste à partage limité · de Louise']
+        };
+        let reservations = samples.map(item => item.state);
+        let editingIndex = null;
+        let conflictIndex = null;
+        let returnToList = null;
+        let notificationOrigin = null;
+        const make = (tag, text, className) => {
+          const node = document.createElement(tag);
+          if (text) node.textContent = text;
+          if (className) node.className = className;
+          return node;
+        };
+        function notify(text, destination = $('feedback-home')) {
+          notificationOrigin = document.activeElement;
+          destination.append($('feedback'));
+          $('feedback').hidden = false;
+          $('message').textContent = text;
+        }
+        function hideFeedback() {
+          $('feedback').hidden = true;
+          $('message').textContent = '';
+        }
+        function showLists(restoreFocus) {
+          $('idees').hidden = true;
+          $('listes').hidden = false;
+          hideFeedback();
+          if (restoreFocus && returnToList && !returnToList.closest('[hidden]')) returnToList.focus();
+          else $('titre-listes').focus();
+        }
+        function renderLists() {
+          const state = $('etat-listes').value;
+          const query = $('recherche').value.trim().toLocaleLowerCase('fr');
+          let count = 0;
+          $('erreur-listes').hidden = state !== 'erreur';
+          $('zone-listes').hidden = state === 'erreur';
+          document.querySelectorAll('.list-card').forEach(card => {
+            const visible = state === 'normal' && card.dataset.search.includes(query);
+            card.hidden = !visible;
+            if (visible) count++;
+          });
+          const searching = state === 'normal' && query !== '';
+          $('aucune-liste').hidden = state === 'erreur' || count > 0;
+          $('titre-vide-listes').textContent = searching ? 'Aucun résultat' : 'Vous n’avez pas encore de liste';
+          $('texte-vide-listes').textContent = searching ? 'Essayez un autre nom.' : 'Créez une liste ou demandez à un proche de partager la sienne.';
+          $('creer-vide').hidden = searching;
+        }
+        function reserve(index) {
+          const state = reservations[index];
+          if (state !== 'available' && state !== 'mine') return;
+          if (state === 'available' && $('conflit').checked) {
+            $('conflit').checked = false;
+            conflictIndex = index;
+            $('conflit-message').hidden = false;
+            $('actualiser').focus();
+            return;
+          }
+          reservations[index] = state === 'mine' ? 'available' : 'mine';
+          renderIdeas();
+          $('cartes-idees').children[index].querySelector('button').focus();
+          notify(`« ${samples[index].name} » : réservation simulée ${state === 'mine' ? 'annulée' : 'confirmée'}. Aucun enregistrement.`, $('cartes-idees').children[index]);
+        }
+        function renderIdeas() {
+          const role = $('role').value;
+          const state = $('etat-idees').value;
+          $('titre-idees').textContent = roleNames[role][0];
+          $('sous-titre').textContent = roleNames[role][1];
+          $('modifier-liste').hidden = role !== 'proprietaire';
+          $('ajouter-idee').hidden = role === 'lecteur';
+          $('explication-role').textContent = role === 'proprietaire'
+            ? 'Vous gérez la liste et les idées. Les réservations de vos proches restent secrètes.'
+            : role === 'moderateur'
+              ? 'Vous pouvez ajouter et modifier les idées. Gérez votre réservation en modifiant une idée.'
+              : 'Vous pouvez réserver une idée disponible et annuler votre propre réservation.';
+          $('erreur-idees').hidden = state !== 'erreur';
+          $('zone-idees').hidden = state === 'erreur';
+          $('aucune-idee').hidden = state !== 'vide';
+          $('texte-vide-idees').textContent = role === 'lecteur' ? 'Revenez plus tard pour découvrir les idées de cette liste.' : 'Utilisez « Ajouter une idée » pour commencer votre sélection.';
+          $('compteur').textContent = state === 'vide' ? '0 idée' : `${samples.length} idées`;
+          const container = $('cartes-idees');
+          if (container.contains($('feedback'))) $('feedback-home').append($('feedback'));
+          container.replaceChildren();
+          container.hidden = state !== 'normal';
+          if (state !== 'normal') return;
+          samples.forEach((idea, index) => {
+            const card = make('article', '', 'card');
+            const top = make('div', '', 'card-top');
+            if (role !== 'proprietaire') {
+              top.append(make('span', { available: 'Disponible', mine: 'Réservé par vous', other: 'Réservé par Léa', bought: 'Acheté par le propriétaire' }[reservations[index]], 'tag'));
+            } else if (idea.state === 'bought') {
+              top.append(make('span', 'Acheté par vous', 'tag'));
+            }
+            if (top.childElementCount) card.append(top);
+            card.append(make('h3', idea.name), make('p', idea.description, 'muted'), make('p', idea.price, 'price'));
+            const actions = make('div', '', 'actions');
+            if (role === 'lecteur') {
+              const current = reservations[index];
+              const label = current === 'mine' ? 'Annuler ma réservation' : current === 'available' ? 'Réserver' : 'Indisponible';
+              const button = make('button', label, 'button');
+              button.type = 'button';
+              button.disabled = current === 'other' || current === 'bought';
+              button.setAttribute('aria-label', `${label} : ${idea.name}`);
+              button.addEventListener('click', () => reserve(index));
+              actions.append(button);
+            } else {
+              const button = make('button', 'Modifier', 'button secondary');
+              button.type = 'button';
+              button.setAttribute('aria-label', `Modifier ${idea.name}`);
+              button.addEventListener('click', () => {
+                editingIndex = index;
+                $('titre-edition').textContent = `Modifier : ${idea.name}`;
+                $('aide-edition').textContent = role === 'moderateur'
+                  ? 'Modifiez l’idée ou gérez votre réservation. Ceci est une simulation.'
+                  : 'Modifiez ou supprimez l’idée, ou indiquez votre achat. Les réservations restent secrètes. Ceci est une simulation.';
+                const buttonReserve = $('reservation-edition');
+                buttonReserve.hidden = role !== 'moderateur';
+                if (role === 'moderateur') {
+                  const current = reservations[index];
+                  buttonReserve.disabled = current === 'other' || current === 'bought';
+                  buttonReserve.textContent = current === 'mine' ? 'Annuler ma réservation' : current === 'available' ? 'Réserver cette idée' : 'Réservation indisponible';
+                } else {
+                  buttonReserve.textContent = '';
+                }
+                $('edition').showModal();
+              });
+              actions.append(button);
+            }
+            if (idea.hasLink) {
+              const link = make('button', 'Voir le lien', 'button secondary');
+              link.type = 'button';
+              link.setAttribute('aria-label', `Voir le lien de ${idea.name} (simulation)`);
+              link.addEventListener('click', () => notify(`Démonstration : le lien de « ${idea.name} » n’ouvre aucun site.`, card));
+              actions.append(link);
+            }
+            card.append(actions);
+            container.append(card);
+          });
+        }
+        const listLinks = Array.from(document.querySelectorAll('.ouvrir'));
+        let splashTimer = null;
+        let splashingLink = null;
+        function clearSplash() {
+          clearTimeout(splashTimer);
+          if (splashingLink) splashingLink.classList.remove('is-splashing');
+          splashTimer = null;
+          splashingLink = null;
+        }
+        listLinks.forEach(link => link.addEventListener('click', event => {
+          if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          event.preventDefault();
+          clearSplash();
+          const bounds = link.getBoundingClientRect();
+          link.style.setProperty('--splash-x', event.detail ? `${event.clientX - bounds.left}px` : '50%');
+          link.style.setProperty('--splash-y', event.detail ? `${event.clientY - bounds.top}px` : '50%');
+          void link.offsetWidth;
+          splashingLink = link;
+          link.classList.add('is-splashing');
+          splashTimer = setTimeout(() => {
+            clearSplash();
+            if (location.hash === link.hash) showLocation();
+            else location.hash = link.hash;
+          }, 240);
+        }));
+        function showLocation() {
+          clearSplash();
+          const link = listLinks.find(item => item.hash === location.hash);
+          if (!link) {
+            if (location.hash === '#listes' || !location.hash) showLists(true);
+            return;
+          }
+          returnToList = link;
+          $('role').value = link.dataset.role;
+          $('etat-idees').value = 'normal';
+          $('conflit-message').hidden = true;
+          conflictIndex = null;
+          $('listes').hidden = true;
+          $('idees').hidden = false;
+          hideFeedback();
+          renderIdeas();
+          $('titre-idees').focus();
+        }
+        window.addEventListener('hashchange', showLocation);
+        $('nav-listes').addEventListener('click', () => {
+          if (location.hash === '#listes') showLists(false);
+          else { returnToList = null; location.hash = 'listes'; }
+        });
+        $('nav-compte').addEventListener('click', () => notify('Démonstration : « Mon compte » ouvrirait votre compte. Aucune action réelle.'));
+        $('nav-notifications').addEventListener('click', () => $('notifications').showModal());
+        $('fermer-notifications').addEventListener('click', () => $('notifications').close());
+        $('notifications').addEventListener('close', () => $('nav-notifications').focus());
+        $('fermer-message').addEventListener('click', () => {
+          hideFeedback();
+          if (notificationOrigin && notificationOrigin.isConnected && notificationOrigin.getClientRects().length) notificationOrigin.focus();
+          else ($('idees').hidden ? $('titre-listes') : $('titre-idees')).focus();
+        });
+        $('fermer-edition').addEventListener('click', () => $('edition').close());
+        $('reservation-edition').addEventListener('click', () => { $('edition').close(); reserve(editingIndex); });
+        $('recherche').addEventListener('input', renderLists);
+        $('etat-listes').addEventListener('change', renderLists);
+        $('etat-idees').addEventListener('change', () => { $('conflit-message').hidden = true; conflictIndex = null; renderIdeas(); });
+        $('role').addEventListener('change', () => { $('conflit-message').hidden = true; conflictIndex = null; hideFeedback(); renderIdeas(); });
+        $('reessayer-listes').addEventListener('click', () => { $('etat-listes').value = 'normal'; renderLists(); $('titre-listes').focus(); notify('Démonstration : les listes sont à nouveau disponibles.'); });
+        $('reessayer-idees').addEventListener('click', () => { $('etat-idees').value = 'normal'; renderIdeas(); $('titre-idees').focus(); notify('Démonstration : les idées sont à nouveau disponibles.'); });
+        $('actualiser').addEventListener('click', () => {
+          const index = conflictIndex;
+          if (index === null) return;
+          reservations[index] = 'other';
+          conflictIndex = null;
+          $('conflit-message').hidden = true;
+          renderIdeas();
+          $('titre-idees').focus();
+          notify('Démonstration : les idées ont été actualisées. L’idée est maintenant indisponible.');
+        });
+        document.querySelectorAll('[data-demo]').forEach(button => button.addEventListener('click', () => notify(`Démonstration : « ${button.dataset.demo} » ouvrirait le parcours correspondant. Aucune action réelle.`)));
+        renderLists();
+        renderIdeas();
+        document.querySelectorAll('.copyright-year').forEach(year => { year.textContent = new Date().getFullYear(); });
+        if (location.hash.startsWith('#liste-')) showLocation();
+      })();
+    </script>
+  </body>
+
+</html>

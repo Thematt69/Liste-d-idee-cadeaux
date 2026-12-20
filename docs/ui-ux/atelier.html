@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>L’Atelier des listes — exploration graphique</title>
+<style>
+:root{color-scheme:light;--ink:#29352f;--muted:#52645a;--paper:#fbf8f0;--surface:#fffefa;--accent:#285a46;--accent-text:#fff;--line:#cbd4c8;--soft:#e6efe2;--warm:#f6e5d3;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer}a{color:inherit}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9a4f16;outline-offset:3px}
+.skip{position:absolute;left:1rem;top:-5rem;background:var(--ink);color:#fff;padding:.7rem;z-index:10}.skip:focus{top:1rem}
+.demo{background:#29352f;color:#fff;text-align:center;padding:.5rem 1rem;font-size:.88rem}.site-header{border-bottom:1px solid var(--line);background:var(--surface)}.header-inner{max-width:1200px;margin:auto;padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}.brand{font-family:Georgia,serif;font-size:1.55rem;font-weight:bold;text-decoration:none}.brand span{color:var(--accent)}.nav-label{font-size:.9rem;color:var(--muted)}
+main{max-width:1200px;margin:auto;padding:2rem}.breadcrumb{display:inline-block;margin-bottom:1rem;color:var(--accent);font-weight:650}.hero{display:flex;justify-content:space-between;align-items:end;gap:1.5rem;margin-bottom:2rem}.eyebrow{text-transform:uppercase;letter-spacing:.13em;font-weight:700;font-size:.75rem;color:var(--accent);margin:0 0 .4rem}h1,h2,h3,p{margin-top:0}h1,h2{font-family:Georgia,serif;line-height:1.12}h1{font-size:clamp(2.4rem,5vw,4.4rem);margin-bottom:.65rem;letter-spacing:-.03em}h2{font-size:1.7rem;margin-bottom:.35rem}h3{font-size:1.18rem;line-height:1.3;margin-bottom:.35rem}.lead{max-width:40rem;color:var(--muted);font-size:1.08rem;margin-bottom:0}.hero-actions,.actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--accent);border-radius:999px;padding:.65rem 1.05rem;background:var(--accent);color:var(--accent-text);font-weight:700;text-decoration:none}.button.secondary{color:var(--accent);background:var(--surface)}.button.small{font-size:.92rem;padding:.48rem .85rem}.button:disabled{opacity:.68;cursor:not-allowed;border-color:var(--line);background:var(--soft);color:var(--ink)}
+.toolbar{display:flex;justify-content:space-between;align-items:end;gap:1rem;flex-wrap:wrap;margin:2rem 0 1.2rem}.field{display:grid;gap:.35rem;font-weight:650}.field input,.field select{min-height:44px;border:1px solid #879b8c;border-radius:10px;padding:.6rem .8rem;background:var(--surface);color:var(--ink);max-width:100%}.field input{width:min(24rem,85vw)}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin:2.2rem 0 1rem}.section-head p{color:var(--muted);margin:0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1.3rem;min-width:0}.list-card{display:flex;flex-direction:column;min-height:235px;justify-content:space-between}.card-top{display:flex;justify-content:space-between;gap:.5rem;align-items:start}.symbol{display:grid;place-items:center;width:52px;height:52px;background:var(--warm);border-radius:15px;color:var(--accent);font-family:Georgia,serif;font-size:1.5rem;font-weight:bold}.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:.2rem .65rem;font-size:.78rem;font-weight:700;background:var(--soft)}.muted{color:var(--muted)}.card p{margin-bottom:.7rem}.card .actions{margin-top:1rem}.idea-card{display:flex;flex-direction:column;gap:.55rem}.idea-card .actions{margin-top:auto;padding-top:.7rem}.idea-meta{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.price{font-weight:750}.hint{background:var(--soft);border-left:4px solid var(--accent);padding:1rem 1.2rem;border-radius:0 10px 10px 0;margin:1.3rem 0}.hint p{margin:0}.demo-controls{border:1px dashed #829487;border-radius:12px;padding:1rem;margin:1.5rem 0;background:var(--surface);display:flex;flex-wrap:wrap;gap:1rem;align-items:end}.demo-controls p{margin:0;max-width:28rem}.empty{padding:2rem;text-align:center;border:1px dashed #829487;border-radius:var(--radius);background:var(--surface)}.status{min-height:1.5em;color:var(--accent);font-weight:650}.footer{border-top:1px solid var(--line);padding:2rem;text-align:center;color:var(--muted);font-size:.9rem}.footer p{margin:0}
+[hidden]{display:none!important}@media(max-width:750px){main{padding:1.5rem 1rem}.header-inner{padding:1rem}.nav-label{display:none}.hero{align-items:start;flex-direction:column}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-actions .button{flex:1}.section-head{align-items:start;flex-direction:column;gap:.2rem}}@media(max-width:480px){.grid{grid-template-columns:1fr}.list-card{min-height:190px}.hero-actions{width:100%}.hero-actions .button{width:100%}.field,.field input,.field select{width:100%}}
+</style>
+<style>
+:root{--ink:#17243b;--muted:#485b76;--paper:#eef2f8;--surface:#fff;--accent:#2949a3;--line:#c5d0e0;--soft:#e6ecfa;--warm:#dce7ff;--radius:8px}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}.demo{background:#15213b}.site-header{border-top:5px solid var(--accent)}.header-inner{max-width:1280px}.brand{font-family:system-ui,sans-serif;font-size:1.15rem;letter-spacing:-.03em}.brand span{color:var(--accent)}
+main{max-width:1280px}.hero{background:#172b59;color:#fff;padding:2.5rem;border-radius:12px;align-items:center}.hero .eyebrow,.hero .lead{color:#e1e9ff}.hero h1{font-family:system-ui,sans-serif;letter-spacing:-.045em;font-size:clamp(2rem,4vw,3.8rem)}h2{font-family:system-ui,sans-serif;font-size:1.5rem}.hero .button{background:#fff;color:#203d8c;border-color:#fff}.hero .button.secondary{background:transparent;color:#fff}.button{border-radius:8px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{box-shadow:0 4px 16px #263e6610}.list-card{min-height:180px;display:grid;grid-template-columns:68px 1fr;gap:1rem}.card-top{display:contents}.list-card .symbol{grid-column:1;grid-row:1;width:60px;height:60px;border-radius:8px}.list-card .tag{grid-column:2;grid-row:1;justify-self:start;align-self:start}.list-card>div:last-child{grid-column:2}.symbol{font-family:system-ui,sans-serif;font-size:1.1rem;border-radius:8px}.idea-card .card-top{display:flex}.idea-card{border-top:4px solid var(--accent)}.section-head{border-bottom:1px solid var(--line);padding-bottom:1rem}.demo-controls{background:#f8faff}.hint{border-radius:8px;border-left-width:5px}
+@media(max-width:750px){.hero{padding:1.5rem}.grid{grid-template-columns:1fr}.list-card{min-height:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<div class="demo">Exploration interactive · Données fictives · Rien n’est envoyé ni enregistré</div>
+<header class="site-header"><div class="header-inner"><a class="brand" href="index.html">▦ <span>L’ATELIER</span> DES LISTES</a><span class="nav-label">Un espace clair pour organiser les cadeaux</span></div></header>
+<main id="contenu">
+<section id="listes" aria-labelledby="titre-listes">
+  <div class="hero"><div><p class="eyebrow">Tableau de bord</p><h1 id="titre-listes">Tout commence<br>par une idée.</h1><p class="lead">Vos listes, celles de vos proches et les prochains cadeaux, au même endroit.</p></div><div class="hero-actions"><button class="button" type="button" data-demo="Créer une liste">+ Créer une liste</button><button class="button secondary" type="button" data-demo="Créer une liste en duo">Créer en duo</button></div></div>
+  <div class="toolbar"><div><h2>Mes listes</h2><p class="muted">Les vôtres et celles auxquelles vous avez accès.</p></div><label class="field">Rechercher une liste <input id="recherche" type="search" placeholder="Nom de la liste"></label></div>
+  <div class="demo-controls"><label class="field">État de démonstration <select id="etat-listes"><option value="normal">Avec des listes</option><option value="vide">Aucune liste</option></select></label><p class="muted">Ce sélecteur sert uniquement à explorer les états.</p></div>
+  <div id="cartes-listes" class="grid">
+    <article class="card list-card" data-search="anniversaire de camille vous"><div class="card-top"><span class="symbol" aria-hidden="true">C</span><span class="tag">Votre liste</span></div><div><h3>Anniversaire de Camille</h3><p class="muted">de vous</p><button class="button secondary small ouvrir" type="button" data-role="proprietaire">Voir la liste <span class="visually-hidden">Anniversaire de Camille</span> →</button></div></article>
+    <article class="card list-card" data-search="noël de louise louise"><div class="card-top"><span class="symbol" aria-hidden="true">L</span><span class="tag">Liste partagée</span></div><div><h3>Noël de Louise</h3><p class="muted">de Louise</p><button class="button secondary small ouvrir" type="button" data-role="lecteur">Voir la liste <span class="visually-hidden">Noël de Louise</span> →</button></div></article>
+    <article class="card list-card" data-search="idées de sam et alex sam alex"><div class="card-top"><span class="symbol" aria-hidden="true">S+A</span><span class="tag">En duo</span></div><div><h3>Idées de Sam et Alex</h3><p class="muted">de Sam et Alex</p><button class="button secondary small ouvrir" type="button" data-role="moderateur">Voir la liste <span class="visually-hidden">Idées de Sam et Alex</span> →</button></div></article>
+  </div>
+  <div id="aucune-liste" class="empty" hidden><h3>Aucune liste à afficher</h3><p>Créez une liste ou essayez une autre recherche.</p><button class="button" type="button" data-demo="Créer une liste">Créer une liste</button></div>
+</section>
+<section id="idees" aria-labelledby="titre-idees" hidden>
+  <a class="breadcrumb" href="#listes" id="retour">← Mes listes</a>
+  <div class="hero"><div><p class="eyebrow">Une liste pour les beaux jours</p><h1 id="titre-idees">Noël de Louise</h1><p class="lead" id="sous-titre">Une sélection d’idées à offrir.</p></div><div class="hero-actions"><button class="button secondary" type="button" data-demo="Imprimer la liste">Imprimer</button><button class="button secondary" id="modifier-liste" type="button" data-demo="Modifier la liste">Modifier la liste</button><button class="button" id="ajouter-idee" type="button" data-demo="Ajouter une idée">+ Ajouter une idée</button></div></div>
+  <div class="demo-controls"><label class="field">Rôle à explorer <select id="role"><option value="proprietaire">Propriétaire</option><option value="moderateur">Modérateur</option><option value="lecteur">Lecteur</option></select></label><label class="field">État de la liste <select id="etat-idees"><option value="normal">Avec des idées</option><option value="vide">Sans idée</option></select></label><p class="muted">Démonstration : changer de rôle ne modifie aucun droit réel.</p></div>
+  <div class="hint"><p id="explication-role"></p></div>
+  <div class="section-head"><div><p class="eyebrow">La sélection</p><h2>Les idées cadeaux</h2></div><p id="compteur"></p></div>
+  <div id="cartes-idees" class="grid" aria-live="polite"></div>
+  <div id="aucune-idee" class="empty" hidden><h3>Pas encore d’idée</h3><p id="texte-vide"></p></div>
+</section>
+<p id="message" class="status" role="status" aria-live="polite"></p>
+</main>
+<footer class="footer"><p>Maquette autonome · <a href="index.html">Comparer les directions graphiques</a></p></footer>
+<dialog id="edition" aria-labelledby="titre-edition"><h2 id="titre-edition"></h2><p id="aide-edition"></p><div class="actions"><button id="reservation-edition" class="button" type="button"></button><button id="fermer-edition" class="button secondary" type="button">Fermer</button></div></dialog>
+<style>.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.status:not(:empty){position:sticky;bottom:1rem;background:var(--surface);border:2px solid var(--accent);border-radius:10px;padding:.8rem;z-index:2}dialog{max-width:min(32rem,90vw);border:2px solid var(--accent);border-radius:var(--radius);background:var(--surface);color:var(--ink);padding:1.5rem}dialog::backdrop{background:#0009}</style>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const samples = [
+    {name:'Un beau livre de cuisine', description:'Des recettes végétariennes à essayer ensemble.', price:'25 €', state:'available'},
+    {name:'Une place de spectacle', description:'Une soirée à choisir selon les envies.', price:'Prix libre', state:'mine'},
+    {name:'Un plaid tout doux', description:'Pour les soirées lecture.', price:'35 €', state:'other'},
+    {name:'Un jeu de société', description:'À partager en famille.', price:'30 €', state:'bought'}
+  ];
+  let reservations = samples.map(item => item.state), editingIndex = null;
+  const make = (tag, text, className) => {const node = document.createElement(tag); if (text) node.textContent = text; if (className) node.className = className; return node;};
+  function showMessage(text) {$('message').textContent = text;}
+  function filterLists() {
+    const query = $('recherche').value.trim().toLocaleLowerCase('fr');
+    let count = 0;
+    document.querySelectorAll('.list-card').forEach(card => {const show = $('etat-listes').value === 'normal' && card.dataset.search.includes(query); card.hidden = !show; if (show) count++;});
+    $('aucune-liste').hidden = count !== 0;
+  }
+  function renderIdeas() {
+    const role = $('role').value, empty = $('etat-idees').value === 'vide';
+    $('modifier-liste').hidden = role !== 'proprietaire';
+    $('ajouter-idee').hidden = role === 'lecteur';
+    $('titre-idees').textContent = role === 'proprietaire' ? 'Anniversaire de Camille' : role === 'moderateur' ? 'Idées de Sam et Alex' : 'Noël de Louise';
+    $('sous-titre').textContent = role === 'proprietaire' ? 'Liste à partage limité · de vous' : role === 'moderateur' ? 'Liste à partage limité · de Sam et Alex' : 'Liste à partage limité · de Louise';
+    $('explication-role').textContent = role === 'proprietaire' ? 'Vous gérez votre liste et vos idées. Les réservations des proches restent secrètes pour préserver la surprise.' : role === 'moderateur' ? 'Vous pouvez ajouter et modifier les idées. La réservation se règle dans la modification d’une idée.' : 'Vous pouvez réserver une idée disponible et annuler votre propre réservation.';
+    $('texte-vide').textContent = role === 'lecteur' ? 'Revenez plus tard pour découvrir les idées de cette liste.' : 'Utilisez « Ajouter une idée » pour commencer votre sélection.';
+    $('aucune-idee').hidden = !empty;
+    $('compteur').textContent = empty ? '0 idée' : `${samples.length} idées`;
+    const container = $('cartes-idees'); container.replaceChildren(); container.hidden = empty;
+    if (empty) return;
+    samples.forEach((idea, index) => {
+      const card = make('article', '', 'card idea-card');
+      const top = make('div', '', 'card-top'), icon = make('span', String(index + 1).padStart(2,'0'), 'symbol');
+      icon.setAttribute('aria-hidden','true'); top.append(icon);
+      if (role !== 'proprietaire') {
+        const label = {available:'Disponible',mine:'Réservé par vous',other:'Réservé par Léa',bought:'Acheté par le propriétaire'}[reservations[index]];
+        top.append(make('span', label, 'tag'));
+      } else if (idea.state === 'bought') top.append(make('span','Acheté par vous','tag'));
+      card.append(top, make('h3',idea.name), make('p',idea.description,'muted'), make('p',idea.price,'price'));
+      const actions = make('div','','actions');
+      if (role === 'lecteur') {
+        const state = reservations[index];
+        const button = make('button',state === 'mine' ? 'Annuler ma réservation' : state === 'available' ? 'Réserver' : 'Indisponible','button small');
+        button.type = 'button'; button.disabled = state === 'other' || state === 'bought';
+        button.setAttribute('aria-label',`${button.textContent} : ${idea.name}`);
+        button.addEventListener('click',() => {reservations[index] = state === 'mine' ? 'available' : 'mine'; renderIdeas(); container.children[index].querySelector('button').focus(); showMessage(`Démonstration : réservation de « ${idea.name} » ${state === 'mine' ? 'annulée' : 'ajoutée'}, sans enregistrement.`);});
+        actions.append(button);
+      } else {
+        const button = make('button','Modifier','button secondary small'); button.type = 'button'; button.setAttribute('aria-label',`Modifier ${idea.name}`);
+        button.addEventListener('click',() => {
+          editingIndex = index; $('titre-edition').textContent = `Modifier : ${idea.name}`;
+          $('aide-edition').textContent = role === 'moderateur' ? 'Dans le formulaire réel, vous pouvez modifier cette idée et gérer votre réservation si elle est disponible.' : 'Dans le formulaire réel, vous pouvez modifier ou supprimer cette idée et indiquer votre propre achat. Les réservations restent secrètes.';
+          const reserve = $('reservation-edition'), state = reservations[index];
+          reserve.hidden = role !== 'moderateur';
+          reserve.disabled = state === 'other' || state === 'bought';
+          reserve.textContent = state === 'mine' ? 'Annuler ma réservation' : state === 'available' ? 'Réserver cette idée' : 'Réservation indisponible';
+          $('edition').showModal();
+        });
+        actions.append(button);
+      }
+      card.append(actions); container.append(card);
+    });
+  }
+  document.querySelectorAll('.ouvrir').forEach(button => button.addEventListener('click',() => {$('role').value=button.dataset.role; $('listes').hidden=true; $('idees').hidden=false; $('etat-idees').value='normal'; showMessage(''); renderIdeas(); $('titre-idees').focus();}));
+  $('titre-idees').tabIndex=-1;
+  $('retour').addEventListener('click',event => {event.preventDefault(); $('idees').hidden=true; $('listes').hidden=false; showMessage(''); $('titre-listes').tabIndex=-1; $('titre-listes').focus();});
+  $('fermer-edition').addEventListener('click',() => $('edition').close());
+  $('reservation-edition').addEventListener('click',() => {const index=editingIndex, state=reservations[index]; reservations[index]=state==='mine'?'available':'mine'; $('edition').close(); renderIdeas(); $('cartes-idees').children[index].querySelector('button').focus(); showMessage(`Démonstration : réservation de « ${samples[index].name} » ${state==='mine'?'annulée':'ajoutée'}, sans enregistrement.`);});
+  $('recherche').addEventListener('input',filterLists); $('etat-listes').addEventListener('change',filterLists);
+  $('role').addEventListener('change',() => {showMessage('');renderIdeas();}); $('etat-idees').addEventListener('change',renderIdeas);
+  document.querySelectorAll('[data-demo]').forEach(button => button.addEventListener('click',() => showMessage(`Démonstration : « ${button.dataset.demo} » ouvrirait le parcours correspondant. Aucune action réelle.`)));
+  renderIdeas();
+})();
+</script>
+</body>
+</html>

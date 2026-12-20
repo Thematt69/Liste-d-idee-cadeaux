@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 64" role="img" aria-labelledby="titre">
+  <title id="titre">Listes d’idées cadeau — logo cadeau</title>
+  <g transform="translate(4 8) scale(1.5)">
+    <path d="M7 14h18v12H7zM6 10h20v4H6zM16 10v16M16 10C7 10 8 3 12 4c2 0 4 3 4 6zm0 0c9 0 8-7 4-6-2 0-4 3-4 6z" fill="none" stroke="#762449" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <text x="66" y="40" fill="#762449" font-family="system-ui, sans-serif" font-size="24" font-weight="800">Listes d’idées cadeau</text>
+</svg>
