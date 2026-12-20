@@ -53,7 +53,7 @@ register_shutdown_function(static function () use ($original, $csrf) {
         'create' => str_contains($body, 'name="save" value=""'), 'delete_idea' => str_contains($body, 'name="delete"'), 'admin' => str_contains($body, 'Panel Admin'),
         'sent' => str_contains($body, 'notifications ont bien'), 'mail_error' => str_contains($body, 'Notifications enregistrées'),
     );
-    if (in_array($GLOBALS['input']['route'], array('pages/admin', 'pages/listes', 'pages/modif-listes', 'pages/modif-idees', 'pages/compte'), true)) {
+    if (in_array($GLOBALS['input']['route'], array('pages/admin', 'pages/listes', 'pages/idees', 'pages/modif-listes', 'pages/modif-idees', 'pages/compte', 'pages/connexion', 'pages/inscription', 'pages/reset-password'), true)) {
         preg_match('~<main\b.*?</main>~s', $body, $main);
         $checks['main'] = $main[0] ?? '';
     }
@@ -133,6 +133,11 @@ class WebPDO extends PDO {
             if ($p !== [10]) { throw new LogicException('owner_scope'); }
             return $input['owners'];
         }
+        if (str_starts_with($q, 'SELECT lic_liste.id, lic_liste.partage FROM lic_liste')) {
+            $events[] = 'owned';
+            return empty($input['absent']) && $input['right'] === 'proprietaire'
+                ? array(array('id' => 10, 'partage' => $input['visibility'] ?? 'limite')) : array();
+        }
         if (str_starts_with($q, 'SELECT lic_liste.id, lic_liste.nom, lic_liste.partage')
             && str_contains($q, 'FROM lic_autorisation INNER JOIN lic_liste')) {
             $events[] = 'editable';
@@ -168,8 +173,9 @@ class WebPDO extends PDO {
         if (str_contains($q, 'FROM lic_idee WHERE id_liste')) {
             if (!str_contains($q, 'THEN NULL ELSE buy_from') || $p !== array($input['right'] ?? 'lecteur', 10)) { throw new LogicException('privacy'); }
             // Même si le pilote renvoie un identifiant, le rendu doit rester confidentiel.
-            return array(array('id' => 101, 'nom' => '<svg onload=1>', 'commentaire' => 'test', 'lien' => 'javascript:bad',
-                'price' => '10', 'is_buy' => !empty($input['bought']), 'buy_from' => 6));
+            if (!empty($input['ideas_empty'])) { return array(); }
+            return array(array('id' => 101, 'nom' => $input['idea_name'] ?? '<svg onload=1>', 'commentaire' => 'test', 'lien' => $input['idea_url'] ?? 'javascript:bad',
+                'price' => '10', 'is_buy' => !empty($input['bought']), 'buy_from' => array_key_exists('reserver', $input) ? $input['reserver'] : 6));
         }
         if (str_starts_with($q, 'SELECT prenom FROM lic_compte')) { $events[] = 'lookup'; return array(array('prenom' => 'FixtureReader')); }
         if (str_starts_with($q, 'SELECT prenom,nom,mail FROM lic_compte')) {
@@ -181,7 +187,7 @@ class WebPDO extends PDO {
         if (str_starts_with($q, 'SELECT connected_to,adresse_ip_v4 FROM lic_connexion')) {
             if ($p !== [1]) { throw new LogicException('history_scope'); }
             $events[] = 'connections';
-            return [['connected_to' => '2020-01-02 12:34:56', 'adresse_ip_v4' => '127.0.0.1']];
+            return empty($input['history_empty']) ? [['connected_to' => '2020-01-02 12:34:56', 'adresse_ip_v4' => '127.0.0.1']] : [];
         }
         if (str_contains($q, 'FROM lic_notif') || str_starts_with($q, 'SELECT id,prenom,nom,mail')
             || str_starts_with($q, 'SELECT lic_compte.prenom')) { return array(); }
@@ -333,6 +339,11 @@ def run_checks():
         profile = case("pages/compte")
         assert profile["events"] == ["profile", "connections"]
         assert "Zoé &lt;test&gt; FIXTURE" in profile["main"] and "02/01/2020 12:34:56" in profile["main"]
+        assert "Aucune connexion enregistrée" in case("pages/compte", history_empty=True)["main"]
+        invalid_profile = case("pages/compte", {"Prénom": "A &amp; <B>", "Nom": "Test",
+                                                 "Mail": "bad", "MDP": "secret-fixture"})
+        assert 'value="A &amp;amp; &lt;B&gt;"' in invalid_profile["main"]
+        assert 'aria-invalid="true"' in invalid_profile["main"] and "secret-fixture" not in invalid_profile["main"]
         missing_profile = case("pages/compte", profile_missing=True)
         assert missing_profile["events"] == ["profile"]
         credentials = {"Mail": "test@example.invalid", "MDP": "fixture&pass"}
@@ -358,6 +369,10 @@ def run_checks():
         assert v["generic"] and v["status"] == 503 and not v["account"] and v["events"][-1] == "rollback"
         v = case("pages/inscription", signup, account=None, email_exists=True)
         assert not v["account"] and not v["events"] and v["status"] == 200
+        assert 'value="test@example.invalid"' in v["main"] and 'aria-invalid="true"' in v["main"]
+        assert 'checked' in v["main"] and "fixture&amp;pass" not in v["main"]
+        invalid_signup = case("pages/inscription", {**signup, "Prénom": "A &amp; <B>", "MDP": "a" * 73}, account=None)
+        assert 'value="A &amp;amp; &lt;B&gt;"' in invalid_signup["main"] and "a" * 73 not in invalid_signup["main"]
         v = case("pages/inscription", signup, account=None, duplicate_email=True)
         assert not v["account"] and v["events"] == ["rollback"] and v["status"] == 200
         for fields in ({"CGU": ""}, {"Prénom": []}, {"MDP": "a" * 73}):
@@ -387,6 +402,22 @@ def run_checks():
             v = case("pages/admin", {**admin, "Comptes": ids}, role="admin")
             assert v["status"] == 400 and not v["events"]
         link = {"liste": "old-link"}
+        owner_cards = case("pages/idees", get=link)
+        assert '<article class="idea-card">' in owner_cards["main"] and 'Modifier</a>' in owner_cards["main"]
+        assert 'Réservé' not in owner_cards["main"] and 'Disponible' not in owner_cards["main"]
+        assert '<h2>0</h2>' in case("pages/idees", get=link, idea_name="0")["main"]
+        for role in ("proprietaire", "moderateur", "lecteur"):
+            empty_ideas = case("pages/idees", get=link, right=role, ideas_empty=True)
+            assert "Aucune idée pour le moment" in empty_ideas["main"]
+            assert ("Ajouter une idée" in empty_ideas["main"]) == (role != "lecteur")
+        for reserver, label in ((None, "Réserver"), (1, "Annuler ma réservation"), (6, "Réservation indisponible")):
+            reader_card = case("pages/idees", get=link, right="lecteur", reserver=reserver)
+            assert label in reader_card["main"]
+            assert ('name="AchatFrom"' in reader_card["main"]) == (reserver != 6)
+            if reserver is None:
+                assert 'name="reservation" value="1"' in reader_card["main"] and 'name="_csrf_token"' in reader_card["main"]
+        linked = case("pages/idees", get=link, idea_url="https://example.invalid/?a=1&b=2")
+        assert 'href="https://example.invalid/?a=1&amp;b=2"' in linked["main"] and 'rel="noopener noreferrer"' in linked["main"]
         for route in ("pages/idees", "pages/print-liste"):
             v = case(route, get=link)
             assert v["safe"] and not v["danger"] and not v["member"] and not v["reserved"] and not v["events"]
@@ -405,6 +436,8 @@ def run_checks():
         assert owner_idea["status"] == 200 and owner_idea["delete_idea"] and not owner_idea["reserved"]
         assert moderator_idea["status"] == 200 and not moderator_idea["delete_idea"]
         assert 'Idea &lt;test&gt;' in owner_idea["main"] and 'name="Achat"' in owner_idea["main"]
+        assert 'aria-describedby="aide-lien"' in owner_idea["main"]
+        assert 'formnovalidate hidden data-confirm-title=' in owner_idea["main"] and 'class="confirmation-fallback"' in owner_idea["main"]
         assert "Déjà réservé" in moderator_idea["main"] and "checked disabled" in moderator_idea["main"]
         mine = case("pages/modif-idees", get={"idee": "101"}, right="moderateur", idea_reserver=1)
         assert "Je réserve cette idée" in mine["main"] and 'id="LabelAchat" checked' in mine["main"]
@@ -413,13 +446,53 @@ def run_checks():
         denied_idea = case("pages/modif-idees", get={"idee": "101"}, right="lecteur")
         assert denied_idea["status"] == 302 and not denied_idea["main"]
         assert case("pages/modif-idees", get=link)["create"]
+        invalid_idea = {"save": "101", "Nom": "Essai &amp; <test>", "Commentaire": "À conserver",
+                        "Prix": "10", "Lien": "javascript:alert(1)", "Achat": "1"}
+        invalid = case("pages/modif-idees", invalid_idea, get={"idee": "101"})
+        assert invalid["status"] == 400 and not invalid["events"]
+        assert 'value="Essai &amp;amp; &lt;test&gt;"' in invalid["main"]
+        assert 'value="À conserver"' in invalid["main"] and 'value="10"' in invalid["main"]
+        assert 'aria-describedby="aide-lien erreur-idee" aria-invalid="true" autofocus' in invalid["main"]
+        assert 'id="LabelAchat" checked' in invalid["main"]
+        invalid_name = case("pages/modif-idees", {**invalid_idea, "Nom": " ", "Lien": ""}, get={"idee": "101"})
+        assert invalid_name["status"] == 400 and 'aria-invalid="true" aria-describedby="erreur-idee" autofocus' in invalid_name["main"]
+        denied_invalid = case("pages/modif-idees", invalid_idea, get={"idee": "101"}, right="lecteur")
+        assert denied_invalid["status"] == 302 and not denied_invalid["main"] and not denied_invalid["events"]
         list_form = "pages/modif-listes"
         assert case(list_form)["create"]
         duo = case(list_form, get={"type": "duo"})
         assert duo["events"] == ["candidates"] and "Zoé TEST - a@example.invalid" in duo["main"]
         owner = case(list_form, get=link)
         assert owner["events"] == ["editable", "rights"] and "Liste &lt;test&gt;" in owner["main"]
+        assert 'for="LabelNom"' in owner["main"] and 'for="share-email"' in owner["main"]
+        assert 'formnovalidate hidden data-confirm-title=' in owner["main"] and 'class="confirmation-fallback"' in owner["main"]
         assert "a@example.invalid" in owner["main"] and "02/01/2020 12:00:00" in owner["main"]
+        invalid_list = {"save": "10", "Nom": "   ", "Partage": "public"}
+        invalid = case(list_form, invalid_list, get=link)
+        assert invalid["status"] == 400 and "commit" not in invalid["events"]
+        assert 'value="   "' in invalid["main"] and 'aria-invalid="true" aria-describedby="erreur-nom-liste" autofocus' in invalid["main"]
+        assert 'selected value="public"' in invalid["main"]
+        denied = case(list_form, invalid_list, get=link, right="lecteur")
+        assert denied["status"] == 302 and not denied["main"]
+        invalid_duo = case(list_form, {"save": "0", "Nom": " ", "Partage": "limite", "Co-propriétaire": "2"}, get={"type": "duo"})
+        assert invalid_duo["status"] == 400 and 'value="2" selected' in invalid_duo["main"]
+        assert 'selected value="limite"' in invalid_duo["main"] and "commit" not in invalid_duo["events"]
+        invalid_visibility = case(list_form, {"save": "10", "Nom": "Essai", "Partage": "invalid"}, get=link)
+        assert invalid_visibility["status"] == 400 and "commit" not in invalid_visibility["events"]
+        assert 'value="Essai"' in invalid_visibility["main"] and 'aria-describedby="erreur-visibilite" autofocus' in invalid_visibility["main"]
+        invalid_email = case(list_form, {"share": "10", "share_email": "adresse invalide"}, get=link)
+        assert invalid_email["status"] == 400 and "commit" not in invalid_email["events"]
+        assert 'value="adresse invalide"' in invalid_email["main"] and 'aria-describedby="erreur-partage" autofocus' in invalid_email["main"]
+        invalid_role = case(list_form, {"new_droit_auth_id": "3", "new_droit": "invalid"}, get=link)
+        assert invalid_role["status"] == 400 and "commit" not in invalid_role["events"]
+        assert 'aria-describedby="erreur-partage" autofocus' in invalid_role["main"]
+        rights = [{"compteId": 2, "authId": 3, "mail": "a@example.invalid", "droit": "lecteur",
+                   "created_to": "2020-01-02 12:00:00", "fonction": "client"},
+                  {"compteId": 3, "authId": 4, "mail": "b@example.invalid", "droit": "moderateur",
+                   "created_to": "2020-01-02 12:00:00", "fonction": "client"}]
+        invalid_role = case(list_form, {"new_droit_auth_id": "3", "new_droit": "invalid"}, get=link, rights=rights)
+        other_row = re.search(r'<tr>[^<]*<th scope="row">[^<]*b@example\.invalid.*?</tr>', invalid_role["main"], re.S).group()
+        assert 'selected value="moderateur"' in other_row
         for account_id, role, function, role_disabled, removal_disabled in (
             (2, "lecteur", "client", False, False),
             (2, "lecteur", "admin", True, False),

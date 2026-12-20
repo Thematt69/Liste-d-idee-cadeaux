@@ -14,7 +14,7 @@ WORKDIR /opt/source
 FROM runtime AS package
 COPY --from=analysis /usr/bin/composer /usr/local/bin/composer
 COPY . /opt/source/
-RUN COMPOSER_DISABLE_NETWORK=1 composer install --no-dev --no-interaction --no-plugins --no-scripts --no-progress \
+RUN --network=none COMPOSER_DISABLE_NETWORK=1 composer install --no-dev --no-interaction --no-plugins --no-scripts --no-progress \
     && mkdir /artifact \
     && cp -a index.php .htaccess css js images pages scripts widgets src templates build /artifact/ \
     && diff -qr pages /artifact/pages \
@@ -46,7 +46,7 @@ RUN python3 /opt/source/tools/local/snapshot.py /opt/source /var/www/html
 FROM runtime AS checks
 COPY --from=analysis /app/vendor/phpstan/phpstan/phpstan.phar /opt/phpstan.phar
 COPY --from=analysis /usr/bin/composer /usr/local/bin/composer
-RUN apt-get update && apt-get install -y --no-install-recommends chromium chromium-driver python3-selenium \
+RUN apt-get update && apt-get install -y --no-install-recommends chromium chromium-driver python3-selenium poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 COPY . /opt/source/
 RUN COMPOSER_DISABLE_NETWORK=1 composer dump-autoload --no-interaction --no-plugins --no-scripts

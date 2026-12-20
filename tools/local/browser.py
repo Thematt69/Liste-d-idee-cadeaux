@@ -1,6 +1,7 @@
 """Black-box HTTPS + MariaDB integration on an ephemeral Compose project."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import base64
 import hashlib
 import json
 import re
@@ -30,6 +31,27 @@ MAIL = "http://mail:8025/api/v1/"
 def mail(path):
     with urlopen(MAIL + path, timeout=5) as response:
         return json.load(response)
+
+def verify_print(driver, role):
+    """Inspect the actual A4 output, not the DOM from which it was printed."""
+    data = driver.execute_cdp_cmd("Page.printToPDF", {"preferCSSPageSize": True})
+    folder = Path("/tmp/phase56-print")
+    folder.mkdir(exist_ok=True)
+    pdf = folder / (role + ".pdf")
+    pdf.write_bytes(base64.b64decode(data["data"]))
+    content = subprocess.check_output(["pdftotext", "-layout", str(pdf), "-"]).decode()
+    words = " ".join(content.split())
+    for label in ("Liste limite", "Nom", "Commentaire", "Prix", "Infos", "Puzzle", "Cerf-volant"):
+        assert label in words, (role, label)
+    if role == "owner":
+        assert "Réserv" not in words and "Reader" not in words
+    else:
+        assert "Réservé par Reader" in words, role
+    info = subprocess.check_output(["pdfinfo", str(pdf)]).decode()
+    assert re.search(r"^Pages:\s+1$", info, re.M) and "(A4)" in info, role
+    subprocess.run(["pdftoppm", "-singlefile", "-scale-to", "850", "-png",
+                    str(pdf), str(folder / role)], check=True)
+    print(f"OK PDF A4: texte, confidentialité et raster {role}", flush=True)
 
 def run(layout_only=False, edit_layout=False, identity_layout=False):
     # Trust ONLY the public key of this project's generated certificate in Chromium.
@@ -410,6 +432,7 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
                 if page == "print-liste":
                     assert driver.execute_script("return document.documentElement.dataset.printed") == "yes"
                     assert driver.find_element(By.TAG_NAME, "h1").text == "Liste limite"
+                    verify_print(driver, role)
                 for width in (320, 390, 768, 1440):
                     viewport(width)
                     driver.execute_async_script("document.fonts.ready.then(arguments[0])")
@@ -688,6 +711,153 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         assert "Liste de verification" in body()
         print("OK list creation, visibility transition and reader sharing on MariaDB", flush=True)
 
+        login("modified", changed_password)
+        visit("/pages/modif-listes/?" + list_query)
+        check_form_layout()
+        tab_to(".management-page input[name='Nom']")
+        field("share_email").send_keys("unknown@example.invalid")
+        submit(field("share_email"))
+        assert "Aucun utilisateur ne correspond" in body()
+        assert field("share_email").get_attribute("value") == "unknown@example.invalid"
+        assert field("share_email").get_attribute("aria-invalid") == "true"
+        assert driver.switch_to.active_element == field("share_email")
+        field("share_email").clear()
+        field("share_email").send_keys("moderator@example.invalid")
+        submit(field("share_email"))
+        assert "L'utilisateur a bien été ajouté." in body()
+        row = driver.find_element(By.XPATH, "//tr[th[contains(., 'moderator@example.invalid')]]")
+        Select(row.find_element(By.NAME, "new_droit")).select_by_value("moderateur")
+        role_button = row.find_element(By.NAME, "new_droit_auth_id")
+        driver.execute_script("arguments[0].scrollIntoView({block:'center',behavior:'instant'})", role_button)
+        role_button.click()
+        WebDriverWait(driver, 10).until(EC.staleness_of(role_button))
+        saved = driver.find_element(By.XPATH, "//tr[th[contains(., 'moderator@example.invalid')]]//select")
+        assert Select(saved).first_selected_option.get_attribute("value") == "moderateur"
+        for visibility in ("public", "limite"):
+            Select(field("Partage")).select_by_value(visibility)
+            submit(field("Nom"))
+            visit("/pages/modif-listes/?" + list_query)
+            assert Select(field("Partage")).first_selected_option.get_attribute("value") == visibility
+
+        login("moderator")
+        visit("/pages/modif-idees/?" + list_query)
+        check_form_layout()
+        field("Nom").send_keys("Idée de vérification")
+        field("AchatFrom").click()
+        field("Lien").send_keys("https://user@example.invalid/")
+        field("Commentaire").send_keys("Conservé après erreur")
+        submit(field("Nom"))
+        assert "Informations invalides" in body()
+        assert field("Nom").get_attribute("value") == "Idée de vérification"
+        assert field("Commentaire").get_attribute("value") == "Conservé après erreur"
+        assert field("AchatFrom").is_selected()
+        assert field("Lien").get_attribute("aria-invalid") == "true"
+        assert driver.switch_to.active_element == field("Lien")
+        field("Lien").clear()
+        submit(field("Nom"))
+        idea_link = driver.find_element(By.CSS_SELECTOR, ".idea-card a[href*='modif-idees']").get_attribute("href")
+        idea_path = urlsplit(idea_link).path + "?" + urlsplit(idea_link).query
+        visit(idea_path)
+        assert field("AchatFrom").is_selected() and not driver.find_elements(By.NAME, "delete")
+        field("Commentaire").clear()
+        field("Commentaire").send_keys("Modifiée")
+        submit(field("Nom"))
+        login("reader")
+        visit(idea_path)
+        assert urlsplit(driver.current_url).path == "/pages/erreur/403.php"
+        login("modified", changed_password)
+        visit(idea_path)
+        assert "réserv" not in driver.find_element(By.ID, "main-content").text.lower()
+        check_form_layout()
+        delete = tab_to(".management-page button[name='delete']")
+        delete.send_keys(Keys.ENTER)
+        dialog = driver.find_element(By.ID, "management-confirm")
+        assert dialog.is_displayed() and "Idée de vérification" in dialog.text
+        assert driver.switch_to.active_element == dialog.find_element(By.CSS_SELECTOR, "[data-confirm-cancel]")
+        check_dialog_layout(dialog)
+        driver.switch_to.active_element.send_keys(Keys.TAB)
+        assert driver.switch_to.active_element == dialog.find_element(By.CSS_SELECTOR, "[data-confirm-accept]")
+        driver.switch_to.active_element.send_keys(Keys.SHIFT, Keys.TAB)
+        assert driver.switch_to.active_element == dialog.find_element(By.CSS_SELECTOR, "[data-confirm-cancel]")
+        driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+        assert not dialog.is_displayed() and driver.switch_to.active_element == delete
+        delete.send_keys(Keys.ENTER)
+        dialog.find_element(By.CSS_SELECTOR, "[data-confirm-cancel]").click()
+        assert not dialog.is_displayed() and driver.switch_to.active_element == delete
+        assert field("Nom").get_attribute("value") == "Idée de vérification"
+        driver.execute_cdp_cmd("Emulation.setScriptExecutionDisabled", {"value": True})
+        visit(idea_path)
+        assert not driver.find_element(By.CSS_SELECTOR, ".confirmation-js[name='delete']").is_displayed()
+        details = driver.find_element(By.CSS_SELECTOR, ".confirmation-fallback")
+        summary = details.find_element(By.TAG_NAME, "summary")
+        summary.send_keys(Keys.ENTER)
+        assert details.get_attribute("open") == "true"
+        summary.send_keys(Keys.TAB)
+        assert driver.switch_to.active_element == details.find_element(By.CSS_SELECTOR, "button[name='delete']")
+        driver.switch_to.active_element.send_keys(Keys.ENTER)
+        WebDriverWait(driver, 10).until(lambda _: urlsplit(driver.current_url).path == "/pages/idees/")
+        assert "Idée de vérification" not in body()
+        driver.execute_cdp_cmd("Emulation.setScriptExecutionDisabled", {"value": False})
+
+        visit("/pages/modif-listes/?" + list_query)
+        row = driver.find_element(By.XPATH, "//tr[th[contains(., 'reader@example.invalid')]]")
+        remove = row.find_element(By.NAME, "share_delete")
+        driver.execute_script("arguments[0].scrollIntoView({block:'center',behavior:'instant'})", remove)
+        remove.click()
+        dialog = driver.find_element(By.ID, "management-confirm")
+        assert "reader@example.invalid" in dialog.text
+        dialog.find_element(By.CSS_SELECTOR, "[data-confirm-cancel]").click()
+        assert driver.switch_to.active_element == remove
+        driver.execute_cdp_cmd("Emulation.setScriptExecutionDisabled", {"value": True})
+        visit("/pages/modif-listes/?" + list_query)
+        row = driver.find_element(By.XPATH, "//tr[th[contains(., 'reader@example.invalid')]]")
+        assert not row.find_element(By.CSS_SELECTOR, ".confirmation-js").is_displayed()
+        details = row.find_element(By.CSS_SELECTOR, ".confirmation-fallback")
+        summary = details.find_element(By.TAG_NAME, "summary")
+        summary.send_keys(Keys.ENTER)
+        summary.send_keys(Keys.TAB)
+        confirmation = details.find_element(By.CSS_SELECTOR, "button[name='share_delete']")
+        assert driver.switch_to.active_element == confirmation
+        driver.execute_script("arguments[0].scrollIntoView({block:'center',behavior:'instant'})", confirmation)
+        confirmation.click()
+        WebDriverWait(driver, 10).until(lambda _: not driver.find_elements(By.XPATH, "//tr[th[contains(., 'reader@example.invalid')]]"))
+        driver.execute_cdp_cmd("Emulation.setScriptExecutionDisabled", {"value": False})
+        Select(field("Partage")).select_by_value("prive")
+        submit(field("Nom"))
+        login("moderator")
+        visit("/pages/idees/?" + list_query)
+        assert urlsplit(driver.current_url).path == "/pages/erreur/404.php"
+
+        login("modified", changed_password)
+        visit("/pages/modif-listes/?type=duo")
+        assert "Créer une liste en duo" in body()
+        field("Nom").send_keys("   ")
+        Select(field("Partage")).select_by_value("limite")
+        Select(field("Co-propriétaire")).select_by_value("3")
+        submit(field("Nom"))
+        assert "Saisissez un nom de liste valide" in body()
+        assert field("Nom").get_attribute("value") == "   "
+        assert field("Nom").get_attribute("aria-invalid") == "true"
+        assert driver.switch_to.active_element == field("Nom")
+        assert Select(field("Partage")).first_selected_option.get_attribute("value") == "limite"
+        assert Select(field("Co-propriétaire")).first_selected_option.get_attribute("value") == "3"
+        field("Nom").clear()
+        field("Nom").send_keys("Liste duo vérification")
+        submit(field("Nom"))
+        duo_query = urlsplit(driver.current_url).query
+        login("second")
+        visit("/pages/modif-listes/?" + duo_query)
+        assert field("Nom").get_attribute("value") == "Liste duo vérification"
+        field("delete").click()
+        dialog = driver.find_element(By.ID, "management-confirm")
+        assert "Liste duo vérification" in dialog.text
+        dialog.find_element(By.CSS_SELECTOR, "[data-confirm-cancel]").click()
+        assert field("Nom").get_attribute("value") == "Liste duo vérification"
+        field("delete").click()
+        dialog.find_element(By.CSS_SELECTOR, "[data-confirm-accept]").click()
+        WebDriverWait(driver, 10).until(lambda _: urlsplit(driver.current_url).path == "/pages/listes/")
+        assert "Liste duo vérification" not in body()
+        print("OK forms: responsive, contrast, keyboard, errors, sharing, roles, duo and deletion", flush=True)
     finally:
         driver.quit()
 
