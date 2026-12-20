@@ -17,7 +17,8 @@ function refresh_session_account(AuthenticationRepository $accounts, array &$ses
     // Une session antérieure à ce contrôle ne permet pas de dater le dernier changement.
     if (!$compte || !is_string($session['password_stamp'] ?? null)
         || !hash_equals(hash('sha256', $compte['motdepasse']), $session['password_stamp'])) {
-        $session = [];
+        $now = time();
+        $session = ['session_started_at' => $now, 'session_seen_at' => $now];
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
         }
@@ -26,6 +27,11 @@ function refresh_session_account(AuthenticationRepository $accounts, array &$ses
 
     $session['id_compte'] = $compte['id'];
     $session['fonction'] = $compte['fonction'];
+    $now = time();
+    if (($session['activity_written_at'] ?? 0) <= $now - 3600) {
+        $accounts->recordActivity($compte['id']);
+        $session['activity_written_at'] = $now;
+    }
 }
 
 function require_account(mixed $accountId): int|string
@@ -47,7 +53,9 @@ function renew_account_session(array &$session, int|string $accountId, string $h
     if (!session_regenerate_id(true)) {
         throw new RuntimeException('Renouvellement de session impossible.');
     }
-    unset($session['csrf_token']);
+    unset($session['csrf_token'], $session['admin_forms']);
+    $session['session_started_at'] = $session['session_seen_at'] = time();
+    $session['activity_written_at'] = time();
     $session['id_compte'] = $accountId;
     $session['password_stamp'] = hash('sha256', $hash);
 }

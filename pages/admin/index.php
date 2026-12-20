@@ -12,15 +12,19 @@ $alert = false;
 $info = $_SESSION['admin_result'] ?? false;
 unset($_SESSION['admin_result']);
 $values = ['Titre' => '', 'Message' => '', 'Comptes' => ['tous']];
-$submission = bin2hex(random_bytes(32));
+$now = time();
+$forms = array_filter($_SESSION['admin_forms'] ?? [], static fn (int $until): bool => $until > $now);
+$submission = '';
 if (\App\Http\RequestValidation::isPost($_SERVER)) {
     foreach (['Titre', 'Message'] as $field) $values[$field] = is_string($_POST[$field] ?? null) ? $_POST[$field] : '';
     $values['Comptes'] = is_array($_POST['Comptes'] ?? null) ? array_values(array_filter($_POST['Comptes'], 'is_string')) : [];
     $submission = is_string($_POST['submission'] ?? null) ? $_POST['submission'] : '';
-    if (!preg_match('/\A[a-f0-9]{64}\z/', $submission) || !\App\Http\RequestValidation::adminNotification($_POST)) {
+    if (!isset($forms[$submission])) {
+        http_response_code(400);
+        $alert = 'Ce formulaire a expiré. Vérifiez vos saisies avant de les envoyer à nouveau.';
+    } elseif (!\App\Http\RequestValidation::adminNotification($_POST)) {
         http_response_code(400);
         $alert = 'Vérifiez les destinataires (Tous seul, ou des comptes individuels), le titre (1 à 255 caractères) et le message (1 à 65 535 octets UTF-8).';
-        if (!preg_match('/\A[a-f0-9]{64}\z/', $submission)) $submission = bin2hex(random_bytes(32));
     } else {
         try {
             $service = new \App\Service\AdminNotificationService($bdd, $notifications);
@@ -49,6 +53,12 @@ if (\App\Http\RequestValidation::isPost($_SERVER)) {
         }
     }
 }
+if (!isset($forms[$submission])) {
+    $forms = array_slice($forms, -31, null, true);
+    $submission = bin2hex(random_bytes(32));
+    $forms[$submission] = $now + 3600;
+}
+$_SESSION['admin_forms'] = $forms;
 try {
     $comptes = $notifications->activeAccounts();
 } catch (\Throwable $error) {

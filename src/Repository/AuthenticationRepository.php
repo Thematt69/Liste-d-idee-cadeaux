@@ -44,6 +44,18 @@ final class AuthenticationRepository
         }
     }
 
+    public function recordActivity(int|string $accountId): void
+    {
+        $statement = $this->database->prepare('UPDATE lic_compte SET last_activity_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND deleted_to IS NULL
+            AND (last_activity_at IS NULL OR last_activity_at <= CURRENT_TIMESTAMP - INTERVAL 1 HOUR)');
+        try {
+            $statement->execute([$accountId]);
+        } finally {
+            $statement->closeCursor();
+        }
+    }
+
     public function lockPassword(int|string $accountId): array|false
     {
         $statement = $this->database->prepare(

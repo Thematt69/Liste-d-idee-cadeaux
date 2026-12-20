@@ -31,7 +31,7 @@ final class NotificationRepository
     public function markRead(int|string $notificationId, int|string $accountId): bool
     {
         $statement = $this->database->prepare('UPDATE lic_notif
-                SET etat = "lu"
+                SET etat = "lu", read_at = CURRENT_TIMESTAMP
                 WHERE id = ? AND id_compte = ? AND etat = "non-lu" AND deleted_to IS NULL');
         if ($statement === false) {
             throw new RuntimeException('Mise a jour de la notification impossible.');

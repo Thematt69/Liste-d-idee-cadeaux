@@ -17,9 +17,14 @@ COPY . /opt/source/
 RUN --network=none COMPOSER_DISABLE_NETWORK=1 composer install --no-dev --no-interaction --no-plugins --no-scripts --no-progress \
     && mkdir /artifact \
     && cp -a index.php .htaccess css js images pages scripts widgets src templates build /artifact/ \
-    && mkdir -p /artifact/tools/mail /artifact/tools/migrations \
+    && mkdir -p /artifact/tools/mail /artifact/tools/migrations /artifact/tools/maintenance \
     && cp tools/mail/retry.php /artifact/tools/mail/ \
     && cp tools/migrations/*.sql /artifact/tools/migrations/ \
+    && cp tools/maintenance/retention.php /artifact/tools/maintenance/ \
+    && test -f /artifact/tools/migrations/005_retention.sql \
+    && test -f /artifact/scripts/session/lifetime.php \
+    && php -l /artifact/tools/maintenance/retention.php \
+    && php -r 'require "/artifact/build/phase3-vendor/autoload.php"; exit(class_exists("App\\Service\\RetentionMaintenance") ? 0 : 1);' \
     && test -f /artifact/src/Service/MailOutbox.php \
     && diff -qr pages /artifact/pages \
     && diff -qr scripts /artifact/scripts \

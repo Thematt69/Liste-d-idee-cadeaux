@@ -41,7 +41,7 @@ Ces règles s'appliquent à tout le dépôt. Garder `AGENTS.md` comme socle comm
 
 ## Sécurité et intégrations
 
-- La purge physique des données métier et des historiques est abandonnée. Ne pas réintroduire de nettoyage automatique ou manuel par ancienneté ou nombre d'enregistrements ; suivre la [décision de conservation](docs/security/conservation-donnees.md).
+- Respecter les périmètres et seuls seuils approuvés par la [politique de conservation](docs/security/conservation-donnees.md). Aucun nettoyage à la connexion, par volume d'enregistrements ou des comptes sur simple ancienneté. Les écritures réelles et la planification sur cible restent soumises à autorisation.
 - La [configuration privée](docs/security/verification-phase-1-2026-12-18.md#configuration-privée-requise) est hors dépôt et racine Web. Ne jamais afficher ni recopier les valeurs sensibles, y compris depuis l’historique Git.
 - `scripts/mail/index.php` envoie les courriels via `mail()` avec copie webmaster pour les notifications administratives. Garder les courriels de récupération et de réservation sans copie.
 - Consulter [README.md](README.md) pour les informations de projet déjà documentées; éviter de les recopier ici.

@@ -53,7 +53,10 @@ final class AdminNotificationService
                 }
                 $outbox = new MailOutbox($this->database);
                 foreach ($accounts as $account) {
-                    if ($account['mail']) $mailIds[] = $outbox->enqueue('administrative', $account['mail'], ['title' => $title, 'message' => $message]);
+                    if ($account['mail']) {
+                        $mailIds[] = $outbox->enqueue('administrative', $account['mail'],
+                            ['title' => $title, 'message' => $message], $account['id']);
+                    }
                 }
             }
             $this->database->commit();

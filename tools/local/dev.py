@@ -14,7 +14,11 @@ HERE = Path(__file__).resolve().parent
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["up", "init", "stop", "reset", "logs", "test", "config"])
-    action = parser.parse_args().action
+    parser.add_argument("--suite", choices=["all", "retention"], default="all")
+    options = parser.parse_args()
+    action = options.action
+    if options.suite != "all" and action != "test":
+        parser.error("--suite is only available with test")
     desktop = Path(os.environ.get("LOCALAPPDATA", ".")) / "Programs/DockerDesktop/resources/bin/docker.exe"
     docker = shutil.which("docker") or (str(desktop) if desktop.is_file() else None)
     if not docker:
@@ -37,7 +41,10 @@ def main():
         try:
             run("build","checks","web")
             run("up","-d","--wait","web")
-            run("run","--rm","--no-deps","checks")
+            suite = ["php", "tools/local/retention.php"] if options.suite == "retention" else []
+            if suite:
+                run("run","--rm","--no-deps","checks","php","tools/maintenance/retention.php","--expirations")
+            run("run","--rm","--no-deps","checks",*suite)
         finally:
             run("down","-v")
     elif action == "logs":

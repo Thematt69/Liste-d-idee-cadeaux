@@ -13,14 +13,14 @@ final class MailOutbox
     }
 
     /** Must be called inside the business transaction. */
-    public function enqueue(string $kind, string $recipient, array $payload): int
+    public function enqueue(string $kind, string $recipient, array $payload, int|string|null $accountId = null): int
     {
         if (!$this->database->inTransaction()) {
             throw new \LogicException('Une transaction métier est requise.');
         }
-        $statement = $this->database->prepare('INSERT INTO lic_mail_outbox (kind,recipient,payload) VALUES (?,?,?)');
+        $statement = $this->database->prepare('INSERT INTO lic_mail_outbox (kind,recipient,payload,recipient_account_id) VALUES (?,?,?,?)');
         try {
-            $statement->execute([$kind, $recipient, json_encode($payload, JSON_THROW_ON_ERROR)]);
+            $statement->execute([$kind, $recipient, json_encode($payload, JSON_THROW_ON_ERROR), $accountId]);
         } finally {
             $statement->closeCursor();
         }
@@ -31,7 +31,8 @@ final class MailOutbox
     {
         if ($this->database->inTransaction()) throw new \LogicException('Transport interdit dans une transaction.');
         // Commit claim BEFORE transport: another worker must never resend an ambiguous handoff.
-        $claim = $this->database->prepare("UPDATE lic_mail_outbox SET state='sending', attempts=attempts+1 WHERE id=? AND state='pending'");
+        $claim = $this->database->prepare("UPDATE lic_mail_outbox SET state='sending', attempts=attempts+1
+            WHERE id=? AND state='pending' AND created_at > CURRENT_TIMESTAMP - INTERVAL 7 DAY");
         try {
             $claim->execute([$id]);
             if ($claim->rowCount() !== 1) return false;
@@ -67,7 +68,9 @@ final class MailOutbox
 
     public function retryPending(NotificationMailer $mailer, int $limit = 100): int
     {
-        $read = $this->database->query("SELECT id FROM lic_mail_outbox WHERE state='pending' ORDER BY id LIMIT " . max(1, min(1000, $limit)));
+        $read = $this->database->query("SELECT id FROM lic_mail_outbox
+            WHERE state='pending' AND created_at > CURRENT_TIMESTAMP - INTERVAL 7 DAY
+            ORDER BY id LIMIT " . max(1, min(1000, $limit)));
         $ids = $read->fetchAll(PDO::FETCH_COLUMN);
         $read->closeCursor();
         $sent = 0;

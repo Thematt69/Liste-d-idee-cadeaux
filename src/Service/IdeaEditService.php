@@ -48,7 +48,7 @@ final class IdeaEditService
                         $mailId = (new MailOutbox($this->database))->enqueue('reservation', $recipient['mail'], [
                             'name' => $delete ? $idea['nom'] : $fields['name'],
                             'link' => $idea['partage'], 'deleted' => $delete,
-                        ]);
+                        ], $idea['buy_from']);
                     }
                 }
                 $this->database->commit();
