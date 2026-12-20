@@ -197,3 +197,32 @@ Le [bilan de phase 1](../security/verification-phase-1-2026-12-18.md) fait foi p
 - **Description :** définir séparément archivage métier, images, signalement, PWA et Web Push, sans groupes familiaux. **P2 · M.**
 - **Dépendances :** décisions produit, stockage, conservation et capacités LWS.
 - **Acceptation / tests :** critères fonctionnels et sécurité propres, stratégie de données, règles de confidentialité, conditions de déploiement et retour arrière documentés avant développement.
+
+
+## Suivi lot 1 audit V2
+
+A02, A03, A07 et A13 : corrections locales du lot 1, avec migration 002 obligatoire avant activation sur cible. Voir [choix, migrations, retour arriere et preuves](../security/remediation-lot-1.md). Les constats et preuves historiques ci-dessus restent ceux de leur reference, pas les comportements attendus apres ce lot. Les comptes de format inconnu conservent leur compatibilite sans rehash ambigu ; leur transition exige un changement explicite du secret.
+
+Aucune modification de base reelle, du workflow, aucun commit, push ou deploiement. T13/T14 et les autres anomalies restent ouverts selon leurs criteres propres ; la validation de cible et le NO GO de publication ne sont pas leves.
+
+
+## Lot 2 de remédiation — 20 décembre 2026
+
+A09/A10/A11/A12 traitées localement ; voir [décisions, migration, reprise et limites](../security/remediation-lot-2.md).
+Migration 003 requise avant activation. Aucune opération réelle, aucun commit/push/déploiement ni changement du workflow.
+Les corrections du lot 1 sont conservées. T13/T14 et le NO GO de publication restent ouverts selon leurs critères de cible.
+
+
+## Lot 3 — 20 décembre 2026 : A08 et A04
+
+- **A08** : annuaire duo supprimé, copropriétaire par adresse exacte, partage sans retour d'existence spécifique, droits affichés sans emails, quotas compte/source. Administration légitime conservée avec ses contrôles. Migration 004 requise avant activation.
+- **A04** : étude de conservation livrée ; arbitrage humain et incohérence des mentions légales **toujours ouverts**. Aucune purge et aucun engagement public modifiés.
+- Voir [décisions, limites, migration et validation](../security/remediation-lot-3.md). Lots précédents préservés ; T13/T14 et NO GO de publication inchangés. Aucun accès production, commit, push ni déploiement, aucun changement de workflow.
+
+## Lot 4 — A04 : conservation et effacement
+
+- Durées arbitrées, mécanismes et mentions légales révisés localement. Voir la
+  [politique](../security/conservation-donnees.md) et le [bilan](../security/remediation-lot-4.md).
+- Reste ouvert sur cible : migration 005, simulation de volumétrie, planification
+  supervisée, rotation des journaux, offre LWS et preuve de reprise sans
+  résurrection. Recette humaine non exécutée. T13/T14 et NO GO publication maintenus.

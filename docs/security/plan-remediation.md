@@ -102,3 +102,32 @@ La demande de poursuivre le backlog avec vérification des tâches précédentes
 Le test `tools/tests/security_regressions.py` passe 53 scénarios de contrôleurs et les contrôles CSRF/HTML/URL avec PDO factice, sans connexion SQL ou mail. Les scénarios de session et d'authentification de T9 ont été rejoués ; les 29 fichiers PHP passent le lint sous PHP 8.5.11. Le pilote MySQL est disponible, mais Docker n'est pas accessible depuis ce terminal et le précédent export SQL n'est plus disponible au chemin fourni.
 
 Le [bilan](verification-backlog-2026-11-04.md) sépare code vérifié, contrôles simulés et validations distantes/SQL restantes. T0, T6 et T8 ne sont pas déclarés terminés ; les moteurs transactionnels, contraintes et deux connexions MariaDB concurrentes restent à valider avant déploiement. Aucun mécanisme de purge n'est réintroduit.
+
+
+## Suivi des anomalies V2 : lot 1
+
+A02, A03, A07 et A13 : corrections locales du lot 1, avec migration 002 obligatoire avant activation sur cible. Voir [choix, migrations, retour arriere et preuves](remediation-lot-1.md). Les constats et preuves historiques ci-dessus restent ceux de leur reference, pas les comportements attendus apres ce lot. Les comptes de format inconnu conservent leur compatibilite sans rehash ambigu ; leur transition exige un changement explicite du secret.
+
+Aucune modification de base reelle, du workflow, aucun commit, push ou deploiement. T13/T14 et les autres anomalies restent ouverts selon leurs criteres propres ; la validation de cible et le NO GO de publication ne sont pas leves.
+
+
+## Lot 2 de remédiation — 20 décembre 2026
+
+A09/A10/A11/A12 traitées localement ; voir [décisions, migration, reprise et limites](remediation-lot-2.md).
+Migration 003 requise avant activation. Aucune opération réelle, aucun commit/push/déploiement ni changement du workflow.
+Les corrections du lot 1 sont conservées. T13/T14 et le NO GO de publication restent ouverts selon leurs critères de cible.
+
+
+## Lot 3 — 20 décembre 2026 : A08 et A04
+
+- **A08** : annuaire duo supprimé, copropriétaire par adresse exacte, partage sans retour d'existence spécifique, droits affichés sans emails, quotas compte/source. Administration légitime conservée avec ses contrôles. Migration 004 requise avant activation.
+- **A04** : étude de conservation livrée ; arbitrage humain et incohérence des mentions légales **toujours ouverts**. Aucune purge et aucun engagement public modifiés.
+- Voir [décisions, limites, migration et validation](remediation-lot-3.md). Lots précédents préservés ; T13/T14 et NO GO de publication inchangés. Aucun accès production, commit, push ni déploiement, aucun changement de workflow.
+
+## Lot 4 — A04 : validation de la décision, mise en œuvre locale
+
+La [décision](conservation-donnees.md) remplace l'arbitrage en attente du lot 3.
+Migration 005 additive, seuils et simulations CLI, procédure d'effacement et
+de reprise, texte légal révisé. Le [bilan](remediation-lot-4.md) distingue les
+preuves locales de la migration, de l'activation LWS et de la recette sur
+cible : A04 reste ouvert sur ces derniers points. Aucun changement de workflow.

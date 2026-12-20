@@ -1,0 +1,1642 @@
+{
+  "version": "1.4",
+  "reference": "6e25e13f0185b9d748379e9a18082b60d4533ccc",
+  "reference_audit_historique": "a015ed3c82fa28b33d683abb51ff87cf14561a19",
+  "version_future_recette": {
+    "revision": "6e25e13f0185b9d748379e9a18082b60d4533ccc",
+    "candidat": "Candidat pour recette encadrée sur banc HTTPS isolé : lots 1 à 4, migrations 001 à 005 et suites de régression. Ce n’est ni une recette exécutée, ni un feu vert de publication.",
+    "artefact_local": "../build/remediation-lot4-artifact/",
+    "sha256_manifeste_local": "9308269a4dedfbb726ae5f7f40411b1b5aeef6ae1ffc654fc2b586d26ba17321"
+  },
+  "statut": "Catalogue finalisé pour la recette ; scénarios manuels non exécutés. Voir les preuves automatisées et les limites dans audit-global-v2.md.",
+  "conditions_generales": "Environnement isolé HTTPS, base et comptes fictifs, Mailpit ou transport fictif. Aucun service de production, donnée personnelle ou ancien lien exposé. Les rôles et résultats sont à observer séparément ; ne pas assimiler ce catalogue à une preuve de réussite.",
+  "scenarios": [
+    {
+      "id": "ID-001",
+      "categorie": "Identité",
+      "priorite": "P0",
+      "role": "visiteur",
+      "prerequis": "Adresse fictive inutilisée et CGU accessibles.",
+      "etapes": [
+        "Ouvrir inscription.",
+        "Renseigner les champs et accepter les CGU.",
+        "Valider puis ouvrir Mes listes."
+      ],
+      "resultat_attendu": "Compte créé, session ouverte et accès à ses listes.",
+      "risques_couverts": [
+        "inscription",
+        "session"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "ID-002",
+      "categorie": "Identité",
+      "priorite": "P1",
+      "role": "visiteur",
+      "prerequis": "Compte fictif existant.",
+      "etapes": [
+        "Soumettre une inscription avec son adresse.",
+        "Soumettre un formulaire incomplet ou sans CGU."
+      ],
+      "resultat_attendu": "Création refusée, erreur compréhensible et données non secrètes conservées.",
+      "risques_couverts": [
+        "doublon",
+        "validation",
+        "accessibilité"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "ID-003",
+      "categorie": "Identité",
+      "priorite": "P0",
+      "role": "membre",
+      "prerequis": "Compte actif et mot de passe fictif.",
+      "etapes": [
+        "Se connecter avec identifiants erronés puis corrects.",
+        "Ouvrir le compte et se déconnecter."
+      ],
+      "resultat_attendu": "Erreur générique pour l'échec ; accès après succès ; déconnexion effective et retour aux pages protégées refusé.",
+      "risques_couverts": [
+        "authentification",
+        "session",
+        "déconnexion"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "ID-004",
+      "categorie": "Identité",
+      "priorite": "P0",
+      "role": "membre",
+      "prerequis": "Deux sessions fictives du même compte.",
+      "etapes": [
+        "Changer le mot de passe dans la première session.",
+        "Utiliser la seconde puis essayer l'ancien et le nouveau mot de passe."
+      ],
+      "resultat_attendu": "Ancienne session et ancien mot de passe refusés ; reconnexion avec nouveau mot de passe possible.",
+      "risques_couverts": [
+        "révocation",
+        "historique"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "ID-005",
+      "categorie": "Identité",
+      "priorite": "P1",
+      "role": "membre",
+      "prerequis": "Comptes fictifs distincts.",
+      "etapes": [
+        "Modifier nom et adresse du profil.",
+        "Essayer une adresse déjà utilisée puis annuler."
+      ],
+      "resultat_attendu": "Modification valide persistée ; collision refusée sans changement des autres comptes.",
+      "risques_couverts": [
+        "intégrité",
+        "unicité"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "REC-001",
+      "categorie": "Récupération",
+      "priorite": "P0",
+      "role": "visiteur",
+      "prerequis": "Compte fictif, CAPTCHA factice, boîte Mailpit vide.",
+      "etapes": [
+        "Demander un lien pour l'adresse fictive.",
+        "Ouvrir le mail reçu et définir un nouveau mot de passe.",
+        "Réutiliser le lien."
+      ],
+      "resultat_attendu": "Réponse générique, mail au seul destinataire, changement réussi une fois puis lien refusé.",
+      "risques_couverts": [
+        "récupération",
+        "confidentialité courrier",
+        "rejeu"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "REC-002",
+      "categorie": "Récupération",
+      "priorite": "P0",
+      "role": "visiteur",
+      "prerequis": "Liens fictifs expiré et invalide ; adresse inexistante.",
+      "etapes": [
+        "Demander un lien pour l'adresse inexistante.",
+        "Essayer les liens expiré et invalide."
+      ],
+      "resultat_attendu": "Message de demande générique ; aucun changement de mot de passe avec un lien invalide ou expiré.",
+      "risques_couverts": [
+        "énumération",
+        "expiration",
+        "intégrité"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "LIS-001",
+      "categorie": "Listes",
+      "priorite": "P0",
+      "role": "propriétaire",
+      "prerequis": "Compte actif fictif.",
+      "etapes": [
+        "Créer une liste personnelle privée.",
+        "Revenir aux listes et rouvrir la liste."
+      ],
+      "resultat_attendu": "Liste persistée, accessible au propriétaire et non accessible à un autre compte non autorisé.",
+      "risques_couverts": [
+        "création",
+        "confidentialité",
+        "droits"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "LIS-002",
+      "categorie": "Listes",
+      "priorite": "P0",
+      "role": "propriétaire et copropriétaire",
+      "prerequis": "Deux comptes fictifs actifs.",
+      "etapes": [
+        "Créer une liste à deux propriétaires en saisissant l’adresse e-mail complète du second compte, sans annuaire.",
+        "Ouvrir la liste depuis chaque compte.",
+        "Vérifier leurs droits de gestion."
+      ],
+      "resultat_attendu": "Les deux propriétaires voient la même liste et disposent des actions prévues sans perte de droits.",
+      "risques_couverts": [
+        "copropriété",
+        "transactions"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "LIS-003",
+      "categorie": "Partage",
+      "priorite": "P0",
+      "role": "propriétaire et lecteur",
+      "prerequis": "Liste fictive et lecteur distinct.",
+      "etapes": [
+        "Passer la liste en partage limité et inviter le lecteur.",
+        "Ouvrir depuis le lecteur puis retirer son droit et réessayer."
+      ],
+      "resultat_attendu": "Accès autorisé avant retrait et refusé après ; les autres droits restent inchangés.",
+      "risques_couverts": [
+        "autorisation",
+        "révocation"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "LIS-004",
+      "categorie": "Partage",
+      "priorite": "P0",
+      "role": "membre non invité",
+      "prerequis": "Liste fictive publique, compte actif sans droit explicite.",
+      "etapes": [
+        "Ouvrir Mes listes puis la liste publique.",
+        "Suivre l'étape d'accès public et revenir à la liste."
+      ],
+      "resultat_attendu": "L'accès public reste associé à un compte ; l'étape explicite attribue le droit de lecteur et permet la consultation.",
+      "risques_couverts": [
+        "visibilité publique",
+        "attribution de droit"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "LIS-005",
+      "categorie": "Partage",
+      "priorite": "P0",
+      "role": "lecteur",
+      "prerequis": "Liste fictive partagée puis passée en privé.",
+      "etapes": [
+        "Ouvrir le lien avant et après le passage en privé.",
+        "Essayer également l'ancienne URL directement."
+      ],
+      "resultat_attendu": "La consultation après passage en privé est refusée au lecteur ; le propriétaire conserve l'accès.",
+      "risques_couverts": [
+        "visibilité",
+        "anciens liens"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "LIS-006",
+      "categorie": "Listes",
+      "priorite": "P1",
+      "role": "propriétaire",
+      "prerequis": "Liste fictive avec idées et droits.",
+      "etapes": [
+        "Ouvrir la suppression puis annuler.",
+        "Rouvrir, confirmer et chercher la liste depuis les autres comptes."
+      ],
+      "resultat_attendu": "Annulation sans modification ; après confirmation la liste n'est plus accessible normalement et la confirmation ne purge aucune donnée physiquement ; la maintenance est un traitement distinct.",
+      "risques_couverts": [
+        "suppression logique",
+        "confirmation",
+        "droits"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "IDE-001",
+      "categorie": "Idées",
+      "priorite": "P0",
+      "role": "propriétaire",
+      "prerequis": "Liste fictive accessible.",
+      "etapes": [
+        "Ajouter une idée avec commentaire, prix et lien HTTP(S).",
+        "Modifier ses informations puis marquer l'idée achetée."
+      ],
+      "resultat_attendu": "Données affichées et conservées correctement ; état acheté visible selon les règles de rôle.",
+      "risques_couverts": [
+        "CRUD",
+        "intégrité",
+        "rendu"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "IDE-002",
+      "categorie": "Idées",
+      "priorite": "P0",
+      "role": "modérateur et lecteur",
+      "prerequis": "Liste fictive avec les deux droits.",
+      "etapes": [
+        "En modérateur modifier une idée.",
+        "En lecteur tenter l'édition par l'interface et directement.",
+        "En modérateur tenter la suppression réservée au propriétaire."
+      ],
+      "resultat_attendu": "Modification autorisée au modérateur ; actions interdites refusées côté serveur et sans changement.",
+      "risques_couverts": [
+        "droits",
+        "accès direct"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "IDE-003",
+      "categorie": "Idées",
+      "priorite": "P1",
+      "role": "propriétaire",
+      "prerequis": "Liste fictive avec deux idées de même nom.",
+      "etapes": [
+        "Modifier une idée puis supprimer l'autre.",
+        "Actualiser la liste."
+      ],
+      "resultat_attendu": "Seule l'idée ciblée est modifiée ou supprimée, malgré l'homonymie.",
+      "risques_couverts": [
+        "identifiants",
+        "intégrité"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "IDE-004",
+      "categorie": "Idées",
+      "priorite": "P1",
+      "role": "propriétaire",
+      "prerequis": "Liste fictive.",
+      "etapes": [
+        "Saisir texte avec accents, guillemets et balises littérales.",
+        "Essayer une URL de schéma non HTTP(S)."
+      ],
+      "resultat_attendu": "Texte rendu comme texte sans exécution ; URL dangereuse refusée selon validation.",
+      "risques_couverts": [
+        "XSS",
+        "validation URL"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "RES-001",
+      "categorie": "Réservations",
+      "priorite": "P0",
+      "role": "lecteur",
+      "prerequis": "Idée fictive disponible sur liste partagée.",
+      "etapes": [
+        "Réserver l'idée.",
+        "Actualiser puis annuler sa réservation."
+      ],
+      "resultat_attendu": "Réservation persistée puis annulée uniquement par son auteur ; état cohérent pour les autres lecteurs.",
+      "risques_couverts": [
+        "réservation",
+        "persistance",
+        "droits"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "RES-002",
+      "categorie": "Réservations",
+      "priorite": "P0",
+      "role": "deux lecteurs",
+      "prerequis": "Deux sessions et même idée fictive disponible.",
+      "etapes": [
+        "Réserver presque simultanément dans les deux sessions.",
+        "Actualiser et comparer les résultats."
+      ],
+      "resultat_attendu": "Une seule réservation réussit ; l'autre reçoit un conflit et l'état final est cohérent.",
+      "risques_couverts": [
+        "concurrence",
+        "intégrité"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "RES-003",
+      "categorie": "Confidentialité",
+      "priorite": "P0",
+      "role": "propriétaire, modérateur et lecteur",
+      "prerequis": "Idée fictive réservée par le lecteur.",
+      "etapes": [
+        "Consulter puis imprimer la liste avec chacun des rôles.",
+        "Vérifier écran et PDF."
+      ],
+      "resultat_attendu": "Le propriétaire ne voit ni état ni identité de réservation ; les autres rôles voient les informations auxquelles ils ont droit.",
+      "risques_couverts": [
+        "surprise",
+        "confidentialité",
+        "impression"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "RES-004",
+      "categorie": "Courriels",
+      "priorite": "P1",
+      "role": "propriétaire et lecteur",
+      "prerequis": "Idée fictive réservée, Mailpit vide.",
+      "etapes": [
+        "Marquer l'idée achetée ou la supprimer.",
+        "Consulter le message capturé."
+      ],
+      "resultat_attendu": "Action métier validée indépendamment du courriel. Échec confirmé conservé pour reprise ; transmission ambiguë sans renvoi automatique. Le propriétaire reçoit un message générique identique avec ou sans réservation, sans adresse, identité ni état de livraison révélés.",
+      "risques_couverts": [
+        "courrier",
+        "confidentialité",
+        "échec transport"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A12"
+      ],
+      "suivi_lot_2": {
+        "anomalies": [
+          "A12"
+        ],
+        "statut": "correction_locale_validation_cible_requise",
+        "documentation": "security/remediation-lot-2.md",
+        "preuves": [
+          "tools/local/lot2.php",
+          "tools/local/browser.py"
+        ]
+      }
+    },
+    {
+      "id": "ADM-001",
+      "categorie": "Administration",
+      "priorite": "P0",
+      "role": "administrateur et membre",
+      "prerequis": "Comptes fictifs de chaque rôle.",
+      "etapes": [
+        "Ouvrir l'administration avec les deux comptes.",
+        "Essayer son URL et ses actions directement en membre."
+      ],
+      "resultat_attendu": "Administration accessible seulement à l'administrateur ; aucune mutation par le membre.",
+      "risques_couverts": [
+        "autorisation",
+        "élévation de privilège"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "ADM-002",
+      "categorie": "Administration",
+      "priorite": "P1",
+      "role": "administrateur",
+      "prerequis": "Destinataire fictif et Mailpit.",
+      "etapes": [
+        "Envoyer une notification ciblée.",
+        "Vérifier le compte destinataire et le message capturé."
+      ],
+      "resultat_attendu": "Notification au compte choisi ; courriel au destinataire et copie cachée webmaster fictif selon le contrat.",
+      "risques_couverts": [
+        "destinataires",
+        "courriel"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "NOT-001",
+      "categorie": "Notifications",
+      "priorite": "P1",
+      "role": "membre",
+      "prerequis": "Notification fictive non lue.",
+      "etapes": [
+        "Afficher et marquer la notification lue.",
+        "Actualiser ; répéter avec une interruption réseau simulée."
+      ],
+      "resultat_attendu": "Après confirmation serveur elle reste lue ; en cas d'échec l'utilisateur est informé et peut réessayer.",
+      "risques_couverts": [
+        "persistance",
+        "résilience"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "SEC-001",
+      "categorie": "Sécurité",
+      "priorite": "P0",
+      "role": "membre",
+      "prerequis": "Session fictive et outil local de requêtes.",
+      "etapes": [
+        "Soumettre une mutation sans jeton CSRF puis avec un jeton d'une autre session.",
+        "Vérifier l'état après chaque refus."
+      ],
+      "resultat_attendu": "Requêtes refusées et aucune modification persistée.",
+      "risques_couverts": [
+        "CSRF",
+        "intégrité"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "SEC-002",
+      "categorie": "Sécurité",
+      "priorite": "P0",
+      "role": "membre révoqué",
+      "prerequis": "Session fictive ouverte ; compte désactivé ou rôle modifié dans la fixture par le responsable technique du banc jetable, sans supposer un écran de gestion des comptes inexistant.",
+      "etapes": [
+        "Actualiser ou soumettre une action protégée après révocation."
+      ],
+      "resultat_attendu": "Compte désactivé déconnecté ; droits retirés non utilisés lors de la nouvelle requête.",
+      "risques_couverts": [
+        "session",
+        "révocation"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "UX-001",
+      "categorie": "Accessibilité et responsive",
+      "priorite": "P1",
+      "role": "tous",
+      "prerequis": "Appareils et navigateurs de test, thèmes clair et sombre.",
+      "etapes": [
+        "Parcourir connexion, listes, formulaires et notifications à 320, 390, 768 et 1440 pixels.",
+        "Tester zoom 200/400 %, Tab, Maj+Tab et Échap."
+      ],
+      "resultat_attendu": "Contenus et commandes atteignables et lisibles, focus visible, menus et dialogues utilisables sans souris ni chevauchement.",
+      "risques_couverts": [
+        "responsive",
+        "clavier",
+        "thèmes"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "UX-002",
+      "categorie": "Accessibilité et impression",
+      "priorite": "P1",
+      "role": "tous",
+      "prerequis": "Lecteur d'écran, navigateur alternatif, liste longue fictive et imprimante de test.",
+      "etapes": [
+        "Parcourir titres, formulaires, erreurs et annonces avec lecteur d'écran.",
+        "Imprimer une liste longue et examiner toutes les pages."
+      ],
+      "resultat_attendu": "Ordre, noms et erreurs compréhensibles ; impression lisible sans troncature ni fuite de réservation au propriétaire. Consigner séparément les résultats RGAA.",
+      "risques_couverts": [
+        "aides techniques",
+        "impression multipage",
+        "confidentialité"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "ENV-001",
+      "categorie": "Environnement",
+      "priorite": "P1",
+      "role": "testeur technique",
+      "prerequis": "Banc isolé et volumes de développement à conserver.",
+      "etapes": [
+        "Démarrer un projet de test jetable selon la documentation.",
+        "Vérifier HTTPS, capture des mails et persistance de la base de développement après arrêt du test."
+      ],
+      "resultat_attendu": "Seuls les composants fictifs sont sollicités ; les volumes persistants ne sont ni effacés ni remplacés.",
+      "risques_couverts": [
+        "isolation",
+        "préservation"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "ENV-002",
+      "categorie": "Compatibilité",
+      "priorite": "P1",
+      "role": "membre",
+      "prerequis": "Migration 002 appliquee sur la base fictive, colonne IP de 45 caracteres.",
+      "etapes": [
+        "S'inscrire puis se connecter depuis ce contexte fictif.",
+        "Vérifier réponse, transaction et adresse enregistrée sans recopier de donnée sensible."
+      ],
+      "resultat_attendu": "Inscription et connexion IPv4/IPv6 sans troncature ; historique anterieur conserve.",
+      "risques_couverts": [
+        "IPv6",
+        "compatibilité SQL",
+        "transactions"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A03"
+      ],
+      "observation_reference": "E03 : erreur 1406 en mode strict avec rollback, troncature à 15 caractères en mode non strict ; le résultat cible n est pas satisfait par a015ed3.",
+      "preuves_automatisees_audit": [
+        "E03"
+      ],
+      "historique_avant_lot_1": {
+        "prerequis": "Banc MariaDB isolé configuré pour fournir une adresse IPv6 supérieure à 15 caractères.",
+        "etapes": [
+          "S'inscrire puis se connecter depuis ce contexte fictif.",
+          "Vérifier réponse, transaction et adresse enregistrée sans recopier de donnée sensible."
+        ],
+        "resultat_attendu": "Inscription et connexion fonctionnent sans troncature ni état partiel ; un échec constitue une anomalie à qualifier selon le mode SQL.",
+        "anomalies_connues": [
+          "A03"
+        ]
+      },
+      "suivi_lot_1": {
+        "date": "2026-12-20",
+        "statut": "correction_locale_avec_migration_requise_sur_cible",
+        "preuve": "tools/local/identity-security.php ; tools/local/identity-http.py ; docs/security/remediation-lot-1.md"
+      },
+      "statut_ipv6_candidat": "Correction vérifiée sur banc avec migration 002. Recette humaine IPv6 et compatibilité LWS non établies."
+    },
+    {
+      "id": "ID-006",
+      "categorie": "Identité",
+      "priorite": "P0",
+      "role": "visiteur",
+      "prerequis": "Deux navigateurs sur banc fictif, même adresse fictive inutilisée.",
+      "etapes": [
+        "Soumettre presque simultanément les deux inscriptions pour cette adresse.",
+        "Vérifier comptes créés, sessions et réponse du second navigateur."
+      ],
+      "resultat_attendu": "Un seul compte créé ; collision expliquée, aucune ligne de connexion orpheline ni session avec un ID erroné.",
+      "risques_couverts": [
+        "unicité",
+        "concurrence",
+        "transactions"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "ID-007",
+      "categorie": "Identité",
+      "priorite": "P0",
+      "role": "membre",
+      "prerequis": "Comptes legacy-unknown et raw-v1 fictifs ; migration 002 appliquee.",
+      "etapes": [
+        "Se connecter avec chaque format et des caractères accentués/esperluette.",
+        "Verifier absence de rehash automatique ; changer explicitement le secret et verifier raw-v1, session et reconnexion.",
+        "Sur un compte nouveau contenant une entité littérale dans son mot de passe, essayer sa variante décodée."
+      ],
+      "resultat_attendu": "Historique accepte sans rehash automatique ; nouveaux secrets exacts, variantes HTML refusees en connexion et profil ; changement explicite vers raw-v1.",
+      "risques_couverts": [
+        "normalisation",
+        "compatibilité historique",
+        "session"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A13"
+      ],
+      "preuves_automatisees_audit": [
+        "E01",
+        "E07"
+      ],
+      "historique_avant_lot_1": {
+        "prerequis": "Comptes historiques fictifs préparés avec formats brut et HTML ancien ; aucun hash réel.",
+        "etapes": [
+          "Se connecter avec chaque format et des caractères accentués/esperluette.",
+          "Verifier absence de rehash automatique ; changer explicitement le secret et verifier raw-v1, session et reconnexion.",
+          "Sur un compte nouveau contenant une entité littérale dans son mot de passe, essayer sa variante décodée."
+        ],
+        "resultat_attendu": "Compatibilité historique explicitement définie ; les comptes nouveaux ne doivent pas accepter un secret différent. Ne pas clôturer tant que l ambiguïté A13 persiste.",
+        "anomalies_connues": [
+          "A13"
+        ]
+      },
+      "suivi_lot_1": {
+        "date": "2026-12-20",
+        "statut": "correction_locale_avec_migration_requise_sur_cible",
+        "preuve": "tools/local/identity-security.php ; tools/local/identity-http.py ; docs/security/remediation-lot-1.md"
+      }
+    },
+    {
+      "id": "ID-008",
+      "categorie": "Identité",
+      "priorite": "P0",
+      "role": "visiteur et membre",
+      "prerequis": "Politique lot 1 : 15 points de code minimum, UTF-8 valide, 72 octets maximum, sans NUL.",
+      "etapes": [
+        "Essayer mot de passe vide, un caractère, espace seul, 72 puis 73 octets, et caractères multioctets.",
+        "Exercer inscription, changement depuis le compte et récupération."
+      ],
+      "resultat_attendu": "Nouveaux secrets trop courts/invalides refuses dans les trois parcours ; bornes 14/15 caracteres et 72/73 octets verifiees ; anciens secrets faibles toujours utilisables.",
+      "risques_couverts": [
+        "politique de mot de passe",
+        "bornes"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A02"
+      ],
+      "preuves_automatisees_audit": [
+        "E03"
+      ],
+      "historique_avant_lot_1": {
+        "prerequis": "Comptes fictifs dédiés ; politique cible à définir avant validation.",
+        "etapes": [
+          "Essayer mot de passe vide, un caractère, espace seul, 72 puis 73 octets, et caractères multioctets.",
+          "Exercer inscription, changement depuis le compte et récupération."
+        ],
+        "resultat_attendu": "Vide/NUL/plus de 72 octets refusés selon contrat actuel ; vérifier une politique de robustesse validée. La référence accepte un caractère et un espace : KO de sécurité connu.",
+        "anomalies_connues": [
+          "A02"
+        ]
+      },
+      "suivi_lot_1": {
+        "date": "2026-12-20",
+        "statut": "correction_locale_avec_migration_requise_sur_cible",
+        "preuve": "tools/local/identity-security.php ; tools/local/identity-http.py ; docs/security/remediation-lot-1.md"
+      }
+    },
+    {
+      "id": "ID-009",
+      "categorie": "Identité",
+      "priorite": "P1",
+      "role": "membre",
+      "prerequis": "Profil fictif et jeton de récupération émis avant modification.",
+      "etapes": [
+        "Soumettre le profil inchangé.",
+        "Changer uniquement le mail avec le mot de passe actuel.",
+        "Vérifier les anciens liens puis une nouvelle connexion."
+      ],
+      "resultat_attendu": "Pas de modification d autrui ; absence de modification signalée sans faux succès ; ancien lien invalidé après changement de mail et identifiant de connexion cohérent.",
+      "risques_couverts": [
+        "absence d effet",
+        "invalidation des liens",
+        "profil"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "ID-010",
+      "categorie": "Identité",
+      "priorite": "P1",
+      "role": "membre",
+      "prerequis": "Un compte fictif dont les autres sessions sont ouvertes.",
+      "etapes": [
+        "Changer le mot de passe dans une session.",
+        "Soumettre un ancien formulaire dans un autre onglet et recharger les deux sessions."
+      ],
+      "resultat_attendu": "Seule la session renouvelée reste utilisable ; session périmée ou jeton CSRF obsolète refusé sans mutation ; récupération compréhensible après rechargement.",
+      "risques_couverts": [
+        "multi-onglets",
+        "CSRF",
+        "révocation"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "REC-003",
+      "categorie": "Récupération",
+      "priorite": "P0",
+      "role": "visiteur",
+      "prerequis": "Deux liens synthétiques distincts pour le même compte.",
+      "etapes": [
+        "Demander deux liens.",
+        "Utiliser le premier puis essayer le second."
+      ],
+      "resultat_attendu": "Premier changement réussi et tous les liens du compte invalidés, sans recopier les jetons dans les preuves publiques.",
+      "risques_couverts": [
+        "usage unique",
+        "liens multiples"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E07"
+      ]
+    },
+    {
+      "id": "REC-004",
+      "categorie": "Récupération",
+      "priorite": "P0",
+      "role": "visiteur",
+      "prerequis": "Transport fictif pouvant échouer ; ancien lien encore valide.",
+      "etapes": [
+        "Provoquer un échec CAPTCHA puis un échec de transport sur une nouvelle demande.",
+        "Vérifier mot de passe et jetons sans en afficher les valeurs."
+      ],
+      "resultat_attendu": "Aucun changement de mot de passe ; échec CAPTCHA sans envoi ; seul le nouveau lien de la demande en échec mail est supprimé, pas les précédents.",
+      "risques_couverts": [
+        "échec transport",
+        "intégrité",
+        "CAPTCHA"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E01"
+      ]
+    },
+    {
+      "id": "REC-005",
+      "categorie": "Récupération",
+      "priorite": "P0",
+      "role": "visiteur",
+      "prerequis": "Compte supprimé et adresse inexistante exclusivement fictifs.",
+      "etapes": [
+        "Demander une récupération pour ces deux adresses puis pour un compte actif.",
+        "Comparer les textes sans conclure sur des différences de temps non mesurées."
+      ],
+      "resultat_attendu": "Texte générique identique pour les demandes valides ; aucun courrier au compte supprimé ou absent.",
+      "risques_couverts": [
+        "énumération",
+        "compte supprimé"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E01"
+      ]
+    },
+    {
+      "id": "REC-006",
+      "categorie": "Récupération",
+      "priorite": "P0",
+      "role": "visiteur",
+      "prerequis": "Lien fictif valide, outil de requête limité au banc.",
+      "etapes": [
+        "Essayer mail incorrect, token POST différent du token URL, token tableau et mot de passe invalide.",
+        "Recharger le lien valide et terminer correctement."
+      ],
+      "resultat_attendu": "Aucun changement ni consommation valide sur données refusées ; un lien resté valide peut encore servir après rechargement.",
+      "risques_couverts": [
+        "validation serveur",
+        "cibles croisées",
+        "intégrité"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "REC-007",
+      "categorie": "Récupération",
+      "priorite": "P1",
+      "role": "deux sessions de visiteur",
+      "prerequis": "Deux liens synthétiques ou même lien dans deux sessions.",
+      "etapes": [
+        "Soumettre les deux réinitialisations simultanément.",
+        "Vérifier le seul mot de passe effectif, notifications et transactions."
+      ],
+      "resultat_attendu": "Une seule modification effective ; aucun état partiel. Consigner conflits/interblocages et qualité du retour sans assimiler un 503 à un succès.",
+      "risques_couverts": [
+        "concurrence",
+        "verrou",
+        "rejeu"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "SEC-003",
+      "categorie": "Sécurité",
+      "priorite": "P0",
+      "role": "visiteur et membre",
+      "prerequis": "Outil local de requêtes et sessions fictives.",
+      "etapes": [
+        "Appeler déconnexion en GET puis POST sans CSRF, avec CSRF valide puis rejouer.",
+        "Examiner statut, cookie et accès protégé."
+      ],
+      "resultat_attendu": "GET 405, POST invalide 403, succès 303 avec destruction/expiration ; rejeu sans effet.",
+      "risques_couverts": [
+        "méthodes HTTP",
+        "CSRF",
+        "session"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E01"
+      ]
+    },
+    {
+      "id": "SEC-004",
+      "categorie": "Sécurité",
+      "priorite": "P0",
+      "role": "membre et lecteur",
+      "prerequis": "Deux listes/idées fictives appartenant à des comptes différents ; outil local.",
+      "etapes": [
+        "Croiser ID POST et lien GET pour modifier ou supprimer.",
+        "Envoyer IDs négatifs, zéro, tableaux, décimaux et plusieurs actions incompatibles."
+      ],
+      "resultat_attendu": "Refus côté serveur sans mutation ni informations d une autre liste, indépendamment des boutons visibles.",
+      "risques_couverts": [
+        "IDOR",
+        "validation",
+        "actions ambiguës"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E01"
+      ]
+    },
+    {
+      "id": "SEC-005",
+      "categorie": "Sécurité",
+      "priorite": "P1",
+      "role": "visiteur",
+      "prerequis": "Banc fictif avec migration 002 ; essais bornes, deux sources distinctes et horloge SQL de fixture.",
+      "etapes": [
+        "Verifier les bornes 30/31 connexion et 5/6 recuperation avec changements de session et en-tetes proxy non fiables.",
+        "Verifier une autre source, puis expiration ; soumettre deux demandes mail proches sans invalider le premier lien.",
+        "Comparer les admissions simultanees et la limite dans MariaDB isolee."
+      ],
+      "resultat_attendu": "Connexion : 30 requetes/15 minutes/source puis 429 ; recuperation : 5/15 minutes puis 429 avant CAPTCHA ; expiration sans prolongation au refus ; autre source non bloquee ; liens existants conserves et cooldown mail de 60 secondes.",
+      "risques_couverts": [
+        "tentatives répétées",
+        "disponibilité"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A07"
+      ],
+      "preuves_automatisees_audit": [
+        "E04"
+      ],
+      "historique_avant_lot_1": {
+        "prerequis": "Compte fictif et essais strictement bornés, pas de test de charge.",
+        "etapes": [
+          "Faire huit tentatives fausses dans la même session puis une connexion correcte.",
+          "Noter les statuts et le frein éventuel sans essayer de découvrir un mot de passe."
+        ],
+        "resultat_attendu": "Une protection contre répétition conforme à la politique doit être observable. Référence : huit réponses 200 sans frein et connexion immédiate, A07 non résolue.",
+        "anomalies_connues": [
+          "A07"
+        ]
+      },
+      "suivi_lot_1": {
+        "date": "2026-12-20",
+        "statut": "correction_locale_avec_migration_requise_sur_cible",
+        "preuve": "tools/local/identity-security.php ; tools/local/identity-http.py ; docs/security/remediation-lot-1.md"
+      }
+    },
+    {
+      "id": "SEC-006",
+      "categorie": "Confidentialité",
+      "priorite": "P1",
+      "role": "visiteur puis membre",
+      "prerequis": "Annuaire entièrement fictif et adresses connues/non inscrites.",
+      "etapes": [
+        "Observer l erreur de doublon à l inscription.",
+        "Créer une liste duo et examiner les comptes proposés.",
+        "Tester une invitation pour adresse absente puis déjà autorisée."
+      ],
+      "resultat_attendu": "Aucun annuaire ni email tiers dans le formulaire duo ou les droits de liste. Adresse complète exacte seulement, aucune suggestion. Réponses de partage identiques absent/supprimé/déjà autorisé/nouvel accès, quotas compte et source 429. Annuaire admin réservé aux administrateurs actifs.",
+      "risques_couverts": [
+        "énumération",
+        "annuaire",
+        "données personnelles"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A08"
+      ],
+      "preuves_automatisees_audit": [
+        "E04"
+      ],
+      "suivi_lot_3": {
+        "A08": "correction_locale",
+        "preuves": [
+          "tools/local/privacy.php",
+          "tools/local/browser.py"
+        ],
+        "limites": "Effet relationnel observable et attaques distribuées ; voir security/remediation-lot-3.md"
+      }
+    },
+    {
+      "id": "SEC-007",
+      "categorie": "Sécurité",
+      "priorite": "P0",
+      "role": "visiteur et membre",
+      "prerequis": "Configuration privée fictive hors Web ; manipulations uniquement dans un environnement jetable autorisé.",
+      "etapes": [
+        "Tester absence de configuration, fichier illisible, JSON invalide et emplacement dans la racine Web.",
+        "Inspecter statut et texte de réponse sans recopier de contenu sensible."
+      ],
+      "resultat_attendu": "Refus générique 503 sans secret ni trace technique, aucune connexion de repli.",
+      "risques_couverts": [
+        "secrets",
+        "configuration",
+        "erreurs"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E01"
+      ]
+    },
+    {
+      "id": "SEC-008",
+      "categorie": "Sécurité",
+      "priorite": "P1",
+      "role": "membre",
+      "prerequis": "Compte fictif, politique de durée de session documentée par l environnement.",
+      "etapes": [
+        "Laisser la session inactive selon la durée cible.",
+        "Essayer un accès protégé puis une reconnexion."
+      ],
+      "resultat_attendu": "Durées d inactivité et absolue effectivement vérifiées selon politique ; ne pas déduire une expiration garantie de la seule collecte PHP.",
+      "risques_couverts": [
+        "expiration",
+        "session"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "LIS-007",
+      "categorie": "Partage",
+      "priorite": "P0",
+      "role": "propriétaire, modérateur et lecteur",
+      "prerequis": "Liste limitée fictive, modérateur actif.",
+      "etapes": [
+        "Rétrograder le modérateur en lecteur puis soumettre son ancien formulaire d édition.",
+        "Retirer l accès lecteur et soumettre son ancien formulaire de réservation."
+      ],
+      "resultat_attendu": "Anciennes pages ne donnent plus le droit ; refus serveur sans mutation.",
+      "risques_couverts": [
+        "révocation",
+        "TOCTOU",
+        "droits"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "LIS-008",
+      "categorie": "Partage",
+      "priorite": "P0",
+      "role": "propriétaire et administrateur",
+      "prerequis": "Compte administrateur fictif actif et sans droit initial.",
+      "etapes": [
+        "Créer une liste limitée/publique puis la passer en privé et à nouveau en partagé.",
+        "Vérifier droits admin et copropriétaire admin sans duplication."
+      ],
+      "resultat_attendu": "Attribution prévue aux admins sur partagé sans écraser un propriétaire ; privé réservé aux propriétaires ; pas de privilège global privé.",
+      "risques_couverts": [
+        "droits admin",
+        "transitions",
+        "copropriété"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E01",
+        "E03"
+      ]
+    },
+    {
+      "id": "LIS-009",
+      "categorie": "Partage",
+      "priorite": "P1",
+      "role": "membre non invité",
+      "prerequis": "Liste publique et droit lecteur fictif retiré.",
+      "etapes": [
+        "Chercher la liste dans Mes listes.",
+        "Revenir après retrait de son droit et suivre à nouveau l accès public."
+      ],
+      "resultat_attendu": "La liste publique reste proposée aux membres et peut réattribuer un droit lecteur ; un retrait seul n est pas une interdiction durable en mode public.",
+      "risques_couverts": [
+        "modèle public",
+        "confidentialité",
+        "réattribution"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "LIS-010",
+      "categorie": "Listes",
+      "priorite": "P1",
+      "role": "propriétaire et copropriétaire",
+      "prerequis": "Fixtures vide, trois propriétaires ou plus, noms longs et propriétaire supprimé.",
+      "etapes": [
+        "Ouvrir Mes listes pour chaque rôle.",
+        "Contrôler tri, dédoublonnage, résumé des propriétaires et liens."
+      ],
+      "resultat_attendu": "États vides utiles ; liste unique triée, propriétaires actifs seulement, compte courant correctement identifié dans le résumé.",
+      "risques_couverts": [
+        "données historiques",
+        "état vide",
+        "noms longs"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "LIS-011",
+      "categorie": "Listes",
+      "priorite": "P1",
+      "role": "propriétaire",
+      "prerequis": "Fixtures à noms proches des bornes, y compris entités historiques et emoji.",
+      "etapes": [
+        "Créer et renommer avec 255/256 caractères puis caractères multioctets.",
+        "Contrôler erreur et absence d état partiel."
+      ],
+      "resultat_attendu": "Validation compréhensible avant échec SQL, ou limites explicitement acceptées. Référence : erreurs SQL 1406/1366 et 503 générique sur les cas reproduits.",
+      "risques_couverts": [
+        "longueur",
+        "Unicode",
+        "rollback"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A09"
+      ],
+      "preuves_automatisees_audit": [
+        "E03"
+      ],
+      "suivi_lot_2": {
+        "anomalies": [
+          "A09"
+        ],
+        "statut": "correction_locale_validation_cible_requise",
+        "documentation": "security/remediation-lot-2.md",
+        "preuves": [
+          "tools/local/lot2.php",
+          "tools/local/browser.py"
+        ]
+      }
+    },
+    {
+      "id": "LIS-012",
+      "categorie": "Listes",
+      "priorite": "P0",
+      "role": "propriétaire et membre non invité",
+      "prerequis": "Liste duo fictive ; adresses d’un compte actif, d’un compte supprimé ou du créateur, et adresse absente.",
+      "etapes": [
+        "Saisir une adresse exacte de copropriétaire actif, puis une adresse absente, supprimée, la sienne et une valeur numérique forgée.",
+        "Vérifier la conservation des saisies sur erreur et les relations sur succès."
+      ],
+      "resultat_attendu": "Invalides refusés sans liste orpheline ; création valide associe exactement les bons propriétaires.",
+      "risques_couverts": [
+        "intégrité",
+        "transaction",
+        "validation"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E01"
+      ]
+    },
+    {
+      "id": "IDE-005",
+      "categorie": "Idées",
+      "priorite": "P0",
+      "role": "modérateur",
+      "prerequis": "Idées fictives disponibles, réservées par soi/autrui et achetées.",
+      "etapes": [
+        "Créer une idée avec sa réservation.",
+        "Modifier ou annuler sa réservation depuis le formulaire.",
+        "Forcer les cases sur une réservation d autrui et une idée achetée."
+      ],
+      "resultat_attendu": "Gestion personnelle autorisée dans le formulaire ; ni réservation d autrui ni achat propriétaire écrasés, suppression interdite.",
+      "risques_couverts": [
+        "droits modérateur",
+        "réservation",
+        "intégrité"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E02",
+        "E03"
+      ]
+    },
+    {
+      "id": "IDE-006",
+      "categorie": "Idées",
+      "priorite": "P1",
+      "role": "propriétaire et lecteur",
+      "prerequis": "Deux listes fictives ; idée et parent supprimés logiquement.",
+      "etapes": [
+        "Appeler directement anciennes URL d édition, consultation, impression et réservation."
+      ],
+      "resultat_attendu": "Aucun accès ou mutation à travers un parent/idée supprimé ; pas de fuite des données.",
+      "risques_couverts": [
+        "suppression logique",
+        "anciens liens",
+        "droits"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E01",
+        "E02"
+      ]
+    },
+    {
+      "id": "IDE-007",
+      "categorie": "Idées",
+      "priorite": "P1",
+      "role": "propriétaire et modérateur",
+      "prerequis": "Fixtures de champs facultatifs vides, NULL historiques et noms/liens encodés.",
+      "etapes": [
+        "Consulter, modifier et enregistrer sans altérer volontairement les valeurs.",
+        "Tester lien HTTP(S) avec paramètres puis lien invalide conservé historiquement."
+      ],
+      "resultat_attendu": "Rendu lisible/échappé ; lien dangereux non cliquable ; valeurs facultatives et encodage historique traités sans perte injustifiée.",
+      "risques_couverts": [
+        "rendu historique",
+        "URL",
+        "données NULL"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "RES-005",
+      "categorie": "Réservations",
+      "priorite": "P0",
+      "role": "deux lecteurs",
+      "prerequis": "Idée fictive réservée ou achetée et outil local.",
+      "etapes": [
+        "Forcer réserve/annulation par un autre lecteur.",
+        "Réserver après achat ou changement de visibilité."
+      ],
+      "resultat_attendu": "Conflit/refus sans changement ; seul le titulaire peut annuler une réservation active accessible.",
+      "risques_couverts": [
+        "droits",
+        "conflit",
+        "achat"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E01",
+        "E02"
+      ]
+    },
+    {
+      "id": "RES-006",
+      "categorie": "Réservations",
+      "priorite": "P1",
+      "role": "propriétaire et lecteur",
+      "prerequis": "Réservation fictive dont le titulaire a été supprimé ou son droit retiré.",
+      "etapes": [
+        "Consulter la liste par les rôles encore autorisés.",
+        "Vérifier état, identité affichée et possibilité de libérer l idée selon les règles retenues."
+      ],
+      "resultat_attendu": "Aucun nom de compte supprimé divulgué, aucune fuite au propriétaire ; consigner les réservations devenues impossibles à annuler et demander une décision métier plutôt que les effacer.",
+      "risques_couverts": [
+        "données historiques",
+        "réservation orpheline",
+        "confidentialité"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "RES-007",
+      "categorie": "Courriels",
+      "priorite": "P1",
+      "role": "propriétaire",
+      "prerequis": "Réservation fictive, transport Mailpit remplacé par un échec contrôlé.",
+      "etapes": [
+        "Acheter ou supprimer l idée réservée pendant l échec d envoi.",
+        "Contrôler données, journal et retour UI."
+      ],
+      "resultat_attendu": "Action métier validée indépendamment du courriel. Échec confirmé conservé pour reprise ; transmission ambiguë sans renvoi automatique. Le propriétaire reçoit un message générique identique avec ou sans réservation, sans adresse, identité ni état de livraison révélés.",
+      "risques_couverts": [
+        "échec après commit",
+        "courrier"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A12"
+      ],
+      "suivi_lot_2": {
+        "anomalies": [
+          "A12"
+        ],
+        "statut": "correction_locale_validation_cible_requise",
+        "documentation": "security/remediation-lot-2.md",
+        "preuves": [
+          "tools/local/lot2.php",
+          "tools/local/browser.py"
+        ]
+      }
+    },
+    {
+      "id": "ADM-003",
+      "categorie": "Administration",
+      "priorite": "P1",
+      "role": "administrateur",
+      "prerequis": "Comptes fictifs actifs et supprimés, aucune adresse réelle.",
+      "etapes": [
+        "Envoyer à plusieurs comptes puis tous seuls.",
+        "Essayer tous + un compte, doublons d IDs, compte supprimé et message vide."
+      ],
+      "resultat_attendu": "Ciblage exact, supprimés exclus, invalides sans notifications ; erreurs compréhensibles avec saisie conservée. Référence : refus 400 texte seul pour invalides.",
+      "risques_couverts": [
+        "destinataires",
+        "validation",
+        "récupération erreur"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A10"
+      ],
+      "preuves_automatisees_audit": [
+        "E01",
+        "E04"
+      ],
+      "suivi_lot_2": {
+        "anomalies": [
+          "A10"
+        ],
+        "statut": "correction_locale_validation_cible_requise",
+        "documentation": "security/remediation-lot-2.md",
+        "preuves": [
+          "tools/local/lot2.php",
+          "tools/local/browser.py"
+        ]
+      }
+    },
+    {
+      "id": "ADM-004",
+      "categorie": "Administration",
+      "priorite": "P1",
+      "role": "administrateur",
+      "prerequis": "Message fictif identifiable, Mailpit vide.",
+      "etapes": [
+        "Soumettre deux fois la même action ou rafraîchir la réponse POST.",
+        "Compter notifications et messages capturés."
+      ],
+      "resultat_attendu": "Même clé de formulaire : une seule notification et un seul courriel par destinataire, même en concurrence ou après perte de réponse. Nouveau formulaire : envoi identique intentionnel possible. PRG après succès ; refus confirmé repris sans recréer la notification.",
+      "risques_couverts": [
+        "double soumission",
+        "rejeu"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A11"
+      ],
+      "preuves_automatisees_audit": [
+        "E07"
+      ],
+      "suivi_lot_2": {
+        "anomalies": [
+          "A11"
+        ],
+        "statut": "correction_locale_validation_cible_requise",
+        "documentation": "security/remediation-lot-2.md",
+        "preuves": [
+          "tools/local/lot2.php",
+          "tools/local/browser.py"
+        ]
+      }
+    },
+    {
+      "id": "ADM-005",
+      "categorie": "Administration",
+      "priorite": "P1",
+      "role": "administrateur",
+      "prerequis": "Transport fictif échouant pour un destinataire.",
+      "etapes": [
+        "Envoyer à plusieurs comptes dont celui en échec.",
+        "Vérifier notifications persistées, courriers capturés et message d échec partiel."
+      ],
+      "resultat_attendu": "Même clé de formulaire : une seule notification et un seul courriel par destinataire, même en concurrence ou après perte de réponse. Nouveau formulaire : envoi identique intentionnel possible. PRG après succès ; refus confirmé repris sans recréer la notification.",
+      "risques_couverts": [
+        "échec partiel",
+        "transactions",
+        "courrier"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A11"
+      ],
+      "preuves_automatisees_audit": [
+        "E01",
+        "E02"
+      ],
+      "suivi_lot_2": {
+        "anomalies": [
+          "A11"
+        ],
+        "statut": "correction_locale_validation_cible_requise",
+        "documentation": "security/remediation-lot-2.md",
+        "preuves": [
+          "tools/local/lot2.php",
+          "tools/local/browser.py"
+        ]
+      }
+    },
+    {
+      "id": "NOT-002",
+      "categorie": "Notifications",
+      "priorite": "P1",
+      "role": "membre",
+      "prerequis": "Deux onglets et notification fictive non lue.",
+      "etapes": [
+        "Marquer la notification dans un onglet puis essayer dans l autre.",
+        "Répéter sans JavaScript puis restaurer la connexion."
+      ],
+      "resultat_attendu": "Pas d accès aux notifications d autrui ; réessai/rechargement récupérable. Sans JS, référence : message visible mais bouton de marquage sans repli HTML, amélioration à qualifier.",
+      "risques_couverts": [
+        "multi-onglets",
+        "idempotence",
+        "sans JavaScript"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "NOT-003",
+      "categorie": "Notifications",
+      "priorite": "P1",
+      "role": "membre",
+      "prerequis": "Nombreuses notifications fictives longues, titres et contenus contenant des balises littérales.",
+      "etapes": [
+        "Parcourir au clavier à 320 px et en thème sombre.",
+        "Marquer l une d elles puis vérifier ordre, lisibilité et persistance."
+      ],
+      "resultat_attendu": "Messages échappés, aucune fermeture automatique ni recouvrement des commandes/pied ; focus et position compréhensibles.",
+      "risques_couverts": [
+        "XSS",
+        "responsive",
+        "volume",
+        "clavier"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "UX-003",
+      "categorie": "Accessibilité",
+      "priorite": "P1",
+      "role": "tous",
+      "prerequis": "Lecteur d écran sur appareil réel et combinaison navigateur/AT documentée.",
+      "etapes": [
+        "Parcourir connexion, inscription, compte, édition, confirmation et admin avec AT.",
+        "Déclencher erreur, succès, conflit et notification."
+      ],
+      "resultat_attendu": "Noms, aides et états restitués ; erreurs et succès sans double annonce ; focus prévisible. Produire preuves page/état/AT, pas un taux extrapolé.",
+      "risques_couverts": [
+        "lecteur d écran",
+        "annonces",
+        "focus"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "UX-004",
+      "categorie": "UI/UX",
+      "priorite": "P1",
+      "role": "tous",
+      "prerequis": "Banc fictif, JavaScript désactivé puis activé.",
+      "etapes": [
+        "Ouvrir menu mobile, accès public, réservation et confirmation de suppression.",
+        "Annuler puis confirmer avec les deux modes."
+      ],
+      "resultat_attendu": "Liens et actions métier fondamentales utilisables ; annulation sans mutation, focus restitué avec JS et confirmations HTML sans JS.",
+      "risques_couverts": [
+        "amélioration progressive",
+        "confirmation",
+        "navigation"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E02",
+        "E04"
+      ]
+    },
+    {
+      "id": "UX-005",
+      "categorie": "Accessibilité",
+      "priorite": "P1",
+      "role": "tous",
+      "prerequis": "Thèmes clair/sombre et couleurs forcées, préférence de mouvement réduit.",
+      "etapes": [
+        "Inspecter focus, survol, erreur, désactivé et état courant.",
+        "Vérifier prix/libellés, logos et vidéo d erreur."
+      ],
+      "resultat_attendu": "Information non portée par couleur seule ; commandes perceptibles, focus visible et mouvement réduit respecté ; mesurer les paires réelles plutôt que lire un ratio sur une capture.",
+      "risques_couverts": [
+        "contraste",
+        "couleurs forcées",
+        "mouvement"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E02",
+        "E04"
+      ]
+    },
+    {
+      "id": "UX-006",
+      "categorie": "Navigation",
+      "priorite": "P2",
+      "role": "visiteur puis membre/admin",
+      "prerequis": "Pages publiques et sessions fictives de plusieurs rôles.",
+      "etapes": [
+        "Ouvrir plan du site et pages 401/403/404.",
+        "Utiliser lien d évitement, retour navigateur et ouverture de carte en nouvel onglet."
+      ],
+      "resultat_attendu": "Navigation cohérente au rôle, URL native conservée, accès admin non proposé au membre ; retours fonctionnels.",
+      "risques_couverts": [
+        "navigation",
+        "rôles",
+        "historique"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E02",
+        "E04"
+      ]
+    },
+    {
+      "id": "ENV-003",
+      "categorie": "Livraison locale",
+      "priorite": "P0",
+      "role": "testeur technique",
+      "prerequis": "Deux artefacts locaux construits sans données ni configuration privée.",
+      "etapes": [
+        "Comparer manifeste, sources autorisées et fichiers Composer.",
+        "Vérifier présence des templates/assets et chargement PSR-4 avec PHP cible."
+      ],
+      "resultat_attendu": "Artefacts complets et identiques en contenu, avec autoload, migrations 001 à 005, préflight 003 et CLI autorisés ; sans banc de test, documents, données ni secrets. Cela ne valide pas leur déploiement.",
+      "risques_couverts": [
+        "packaging",
+        "autoload",
+        "dépendances"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E05",
+        "E06"
+      ]
+    },
+    {
+      "id": "ENV-004",
+      "categorie": "Protections HTTP",
+      "priorite": "P0",
+      "role": "testeur technique",
+      "prerequis": "Apache HTTPS du banc isolé.",
+      "etapes": [
+        "Appeler sources, templates, autoload, composer.lock, outils et .git/HEAD.",
+        "Contrôler statuts et absence de contenu interne."
+      ],
+      "resultat_attendu": "403 sans contenu sensible. Vérification à refaire sur cible seulement sous autorisation distincte.",
+      "risques_couverts": [
+        "exposition HTTP",
+        "secrets",
+        "autoload"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "preuves_automatisees_audit": [
+        "E02",
+        "E04"
+      ]
+    },
+    {
+      "id": "LIV-001",
+      "categorie": "Livraison sur cible",
+      "priorite": "P0",
+      "role": "responsable de livraison",
+      "prerequis": "Préproduction autorisée séparément, sans accès ni données de production ; artefact identifié.",
+      "etapes": [
+        "Vérifier PHP/extensions, schéma, modules Apache, AllowOverride, configuration hors Web et protections HTTP.",
+        "Vérifier transport et mécanisme de transfert/protections de branche sans publier automatiquement."
+      ],
+      "resultat_attendu": "Preuves de compatibilité et protections effectives ; T8/T13/T14 restent ouverts sans ces preuves. Aucune opération réelle autorisée par le catalogue.",
+      "risques_couverts": [
+        "LWS",
+        "configuration",
+        "livraison"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A01",
+        "A06"
+      ]
+    },
+    {
+      "id": "LIV-002",
+      "categorie": "Migration et reprise",
+      "priorite": "P0",
+      "role": "responsable de livraison",
+      "prerequis": "Base synthétique existante, sauvegarde fictive et exercice de restauration autorisé dans un environnement jetable.",
+      "etapes": [
+        "Sur copie fictive, appliquer 001 à 005 dans l’ordre (préflight 003 en lecture seule avant la migration 003), installer l’artefact et vérifier les parcours affectés.",
+        "Exercer restauration et retour arrière en tenant compte des écritures après sauvegarde."
+      ],
+      "resultat_attendu": "Évolutions de schéma sans perte de données métier ; une reprise ne doit réintroduire ni données effacées, ni accès révoqués, ni jetons ou envois périmés. Rejeu et réconciliation avant remise en service.",
+      "risques_couverts": [
+        "migration",
+        "sauvegarde",
+        "rollback"
+      ],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "DOC-001",
+      "categorie": "Documentation et confidentialité",
+      "priorite": "P1",
+      "role": "responsable produit et testeur",
+      "prerequis": "Documents locaux seulement ; ancien lien et secrets non copiés.",
+      "etapes": [
+        "Confronter mentions de conservation au code et à la décision humaine.",
+        "Vérifier déclaration d accessibilité, phases et statuts T13/T14.",
+        "Faire traiter historique des secrets et ancien lien en canal privé par le responsable."
+      ],
+      "resultat_attendu": "Textes et décisions cohérents ; aucune clôture sans preuve ni valeur sensible reproduite, aucun essai de l ancien lien.",
+      "risques_couverts": [
+        "conservation",
+        "RGAA",
+        "secrets historiques",
+        "lien exposé"
+      ],
+      "statut_execution_manuelle": "non_execute",
+      "anomalies_connues": [
+        "A04",
+        "A05"
+      ],
+      "suivi_lot_3": {
+        "A04": "etude_livree_arbitrage_humain_en_attente",
+        "document": "security/politique-conservation-proposition.md",
+        "mentions_publiques": "inchangees_contradiction_connue",
+        "purge": "aucune_nouvelle"
+      },
+      "suivi_lot_4": {
+        "A04": "durées validées et texte corrigé localement ; migration, planification et qualification LWS encore ouvertes",
+        "document": "security/conservation-donnees.md"
+      }
+    },
+    {
+      "id": "CONS-001",
+      "categorie": "Conservation et maintenance",
+      "priorite": "P0",
+      "role": "responsable de maintenance",
+      "prerequis": "MariaDB jetable et horloge de test ; données fictives aux seuils, avant les seuils et sans date exploitable.",
+      "etapes": [
+        "Comparer les comptages de la simulation et de l'application sur un instantané identique.",
+        "Introduire une dépendance bloquante et simuler une seconde exécution concurrente.",
+        "Vérifier lectures, connexions, liste avec enfant récent, réservation et courriel non transmis."
+      ],
+      "resultat_attendu": "Simulation sans modification ; aucun effacement de compte par âge ; intégrité, rollback, protection concurrente et dates inconnues préservés.",
+      "risques_couverts": ["conservation", "transactions", "concurrence", "anti-doublons"],
+      "statut_execution_manuelle": "non_execute"
+    },
+    {
+      "id": "CONS-002",
+      "categorie": "Effacement et restauration",
+      "priorite": "P0",
+      "role": "responsable du traitement",
+      "prerequis": "Comptes, réservations, courriels et copie antérieure exclusivement fictifs ; transport et accès Web isolés.",
+      "etapes": [
+        "Simuler l'effacement avec propriétaire unique, puis après transfert et résolution d'un envoi en cours.",
+        "Restaurer la copie fictive antérieure ; vérifier qu'elle reste hors service avant le rejeu de l'effacement et d'une révocation.",
+        "Après rejeu, invalider sessions et jetons, isoler la file de courriel, contrôler la copropriété et la confidentialité."
+      ],
+      "resultat_attendu": "Aucun tiers révélé, copropriété préservée, aucun droit révoqué ni compte effacé restauré, aucun courriel ambigu renvoyé. Refuser toute ouverture sans preuve de continuité du rejeu.",
+      "risques_couverts": ["effacement", "copropriété", "confidentialité", "restauration"],
+      "statut_execution_manuelle": "non_execute"
+    }
+  ],
+  "decision": "Le candidat post-lots peut être proposé pour recette encadrée sur données fictives, y compris les parcours IPv6 sur banc migré. La référence historique n'est pas le candidat ; aucune recette humaine ni publication n'est validée.",
+  "priorites": {
+    "P0": "Sécurité, confidentialité ou parcours essentiel ; exécuter avant validation de recette.",
+    "P1": "Parcours et cas limites importants.",
+    "P2": "Robustesse, confort ou vérification complémentaire."
+  },
+  "interpretation": "Le résultat attendu est le contrat de recette ; une anomalie connue peut empêcher la référence de le satisfaire. La présence d une preuve automatisée ne vaut pas exécution manuelle du scénario.",
+  "hors_perimetre": [
+    "production et données réelles",
+    "ancienne valeur du lien exposé et secrets historiques",
+    "nouveaux groupes, images utilisateur, recherche, archivage, PWA ou paiements non implémentés"
+  ],
+  "suivi_lot_1": "Corrections locales du 20 decembre 2026 ; reference historique et observations audit conservees. Recette manuelle non executee.",
+  "validation_lot_2": {
+    "date": "2026-12-20",
+    "statut": "suite_docker_complete_reussie_localement",
+    "rapport": "security/remediation-lot-2.md",
+    "recette_humaine": "non_executee",
+    "activation_cible": "non_autorisee_non_executee"
+  },
+  "validation_lot_3": {
+    "date": "2026-12-20",
+    "statut": "suite_docker_complete_reussie_localement",
+    "rapport": "security/remediation-lot-3.md",
+    "A08": "correction_locale_validee_activation_cible_non_realisee",
+    "A04": "etude_livree_arbitrage_humain_ouvert",
+    "recette_humaine": "non_executee",
+    "purge": "aucune_nouvelle"
+  },
+  "validation_lot_4": {
+    "rapport": "security/remediation-lot-4.md",
+    "statut": "tests_cibles_suite_docker_complete_et_artefact_valides_localement",
+    "A04": "correction_locale_activation_et_qualification_cible_ouvertes",
+    "recette_humaine": "non_executee",
+    "activation_cible": "non_autorisee_non_executee"
+  }
+}

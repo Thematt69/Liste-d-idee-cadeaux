@@ -311,3 +311,34 @@ Un premier passage a détecté un contraste insuffisant sur le bouton d'annulati
 L'artefact `build/phase54-artifact` a été construit une fois depuis les sources applicatives finales ; les quatre templates et le CSS correspondent aux sources et l'autoload charge le contrôleur de profil. Composer était hors réseau : les informations d'avertissement de dépendances n'ont pas pu être récupérées. Seuls les volumes des projets de test jetables ont été supprimés ; le projet persistant reste actif, sans réinitialisation de ses volumes.
 
 Les contrôles de contraste et de clavier sont ciblés, pas un audit RGAA. Le vrai reCAPTCHA, notamment son utilisation sur petit écran, n'a pas été exercé ; la case fictive ne le reproduit pas. Les attributs d'autocomplétion ont été vérifiés, mais pas le remplissage réel par un gestionnaire de mots de passe, désactivé dans le banc. Lecteurs d'écran, zoom, autres navigateurs, essais utilisateurs et environnement cible restent à vérifier. Aucun commit, push ou déploiement.
+
+
+## Lot 1 de remediation audit V2
+
+A02, A03, A07 et A13 : corrections locales du lot 1, avec migration 002 obligatoire avant activation sur cible. Voir [choix, migrations, retour arriere et preuves](../security/remediation-lot-1.md). Les constats et preuves historiques ci-dessus restent ceux de leur reference, pas les comportements attendus apres ce lot. Les comptes de format inconnu conservent leur compatibilite sans rehash ambigu ; leur transition exige un changement explicite du secret.
+
+Aucune modification de base reelle, du workflow, aucun commit, push ou deploiement. T13/T14 et les autres anomalies restent ouverts selon leurs criteres propres ; la validation de cible et le NO GO de publication ne sont pas leves.
+
+
+## Lot 2 de remédiation — 20 décembre 2026
+
+A09/A10/A11/A12 traitées localement ; voir [décisions, migration, reprise et limites](../security/remediation-lot-2.md).
+Migration 003 requise avant activation. Aucune opération réelle, aucun commit/push/déploiement ni changement du workflow.
+Les corrections du lot 1 sont conservées. T13/T14 et le NO GO de publication restent ouverts selon leurs critères de cible.
+
+
+## Lot 3 — 20 décembre 2026 : A08 et A04
+
+- **A08** : annuaire duo supprimé, copropriétaire par adresse exacte, partage sans retour d'existence spécifique, droits affichés sans emails, quotas compte/source. Administration légitime conservée avec ses contrôles. Migration 004 requise avant activation.
+- **A04** : étude de conservation livrée ; arbitrage humain et incohérence des mentions légales **toujours ouverts**. Aucune purge et aucun engagement public modifiés.
+- Voir [décisions, limites, migration et validation](../security/remediation-lot-3.md). Lots précédents préservés ; T13/T14 et NO GO de publication inchangés. Aucun accès production, commit, push ni déploiement, aucun changement de workflow.
+
+## Lot 4 — A04 : politique validée et implémentation locale
+
+L'arbitrage du lot 4 remplace la décision historique d'abandon de toute purge
+temporelle. Ajout de la [migration 005](../../tools/migrations/005_retention.sql),
+du CLI simulé par défaut, des limites de session/formulaire et des procédures
+d'effacement et de reprise. Correction du texte de conservation, sans
+garantie d'exécution ou de rotation LWS. [Bilan et preuves](../security/remediation-lot-4.md).
+Pas de migration réelle, d'activation, de modification de workflow, de commit,
+de push ou de déploiement.
