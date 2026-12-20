@@ -168,7 +168,7 @@ class TestPDO extends PDO {
             else { $this->data['lists'][$p[2]]['nom'] = $p[0]; $this->data['lists'][$p[2]]['partage'] = $p[1]; $this->fault('update_list'); }
             return array();
         }
-        if (str_starts_with($q, 'SELECT motdepasse')) {
+        if (str_starts_with($q, 'SELECT password_format, motdepasse')) {
             return $this->active($p[0]) ? array($this->data['accounts'][$p[0]]) : array();
         }
         if (str_starts_with($q, 'UPDATE lic_idee INNER JOIN')) {
@@ -185,6 +185,8 @@ class TestPDO extends PDO {
             }
             return array();
         }
+        if (str_starts_with($q, 'INSERT INTO lic_auth_limit')) return [];
+        if (str_starts_with($q, 'SELECT attempts FROM lic_auth_limit')) return [['attempts'=>1]];
         if (str_starts_with($q, 'SELECT id FROM lic_compte WHERE mail')) {
             foreach ($this->data['accounts'] as $account) {
                 if ($account['mail'] === $p[0] && $account['id'] != ($p[2] ?? 0)
@@ -244,6 +246,9 @@ class TestPDO extends PDO {
         if (str_starts_with($q, 'SELECT mail FROM lic_compte')) {
             return $this->active($p[0]) ? array($this->data['accounts'][$p[0]]) : array();
         }
+        if (str_starts_with($q, 'INSERT INTO lic_mail_outbox')) { $this->data['outbox'] = $p; return []; }
+        if (str_starts_with($q, 'UPDATE lic_mail_outbox')) { $this->affected = 1; return []; }
+        if (str_starts_with($q, 'SELECT * FROM lic_mail_outbox')) { $r=$this->data['outbox']; return [['kind'=>$r[0], 'recipient'=>$r[1], 'payload'=>$r[2]]]; }
         if (str_starts_with($q, 'INSERT INTO lic_notif')) {
             $this->data['notifications'][] = $p[0]; $this->fault('notify'); return array();
         }
@@ -290,6 +295,7 @@ def run_checks():
         (directory / "sessions").mkdir()
         shutil.copytree(ROOT / "src", directory / "src")
         (directory / "session.php").write_bytes((ROOT / "scripts/session/index.php").read_bytes())
+        shutil.copyfile(ROOT / "scripts/session/lifetime.php", directory / "lifetime.php")
         (directory / "csrf.php").write_bytes((ROOT / "scripts/csrf/index.php").read_bytes())
         for folder, output in (("output", "helpers"), ("auth", "auth")):
             shutil.copyfile(ROOT / "scripts" / folder / "index.php", directory / (output + ".php"))
@@ -350,7 +356,7 @@ def run_checks():
             checked += 1
             return json.loads((directory / "result.json").read_text(encoding="utf-8"))
 
-        create = {"Nom": "Test", "Partage": "public", "Co-propri\u00e9taire": "2"}
+        create = {"Nom": "Test", "Partage": "public", "Co-propri\u00e9taire": "user2@example.invalid"}
         result = case("modif-listes", create)
         assert result["failure"] is None and result["events"][-1] == "commit"
         rights = [row for row in result["after"]["rights"] if row["id_liste"] == 77]
@@ -363,8 +369,8 @@ def run_checks():
         for options in ({"invalid_insert_id": True},):
             result = case("modif-listes", create, **options)
             assert result["failure"] and result["before"] == result["after"] and result["events"][-1] == "rollback"
-        result = case("modif-listes", {**create, "Co-propri\u00e9taire": "4"})
-        assert result["failure"] and result["before"] == result["after"]
+        result = case("modif-listes", {**create, "Co-propri\u00e9taire": "user4@example.invalid"})
+        assert result["failure"] is None and result["before"] == result["after"]
         for visibility in ("prive", "limite", "public"):
             for target in ("prive", "limite", "public"):
                 post = {"Nom": "After", "save": "10", "Partage": target}

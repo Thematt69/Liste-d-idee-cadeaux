@@ -24,6 +24,9 @@ require __DIR__ . '/web/scripts/session/index.php';
 $original = session_id();
 $csrf = bin2hex(random_bytes(32));
 $_SESSION = array('csrf_token' => $csrf);
+$_SESSION['session_started_at'] = $_SESSION['session_seen_at'] = time();
+$_SESSION['admin_forms'] = ['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    => time() + (empty($input['expired_form']) ? 3600 : 0)];
 if ($input['account']) {
     $_SESSION['id_compte'] = $input['account'];
     $_SESSION['fonction'] = 'admin';
@@ -51,7 +54,7 @@ register_shutdown_function(static function () use ($original, $csrf) {
         'bought' => str_contains($body, 'Acheté par Zoé &amp; Léa'),
         'print_denied' => str_contains($body, "pas les droits nécessaires pour y accéder"),
         'create' => str_contains($body, 'name="save" value=""'), 'delete_idea' => str_contains($body, 'name="delete"'), 'admin' => str_contains($body, 'Panel Admin'),
-        'sent' => str_contains($body, 'notifications ont bien'), 'mail_error' => str_contains($body, 'Notifications enregistrées'),
+        'sent' => str_contains($_SESSION['admin_result'] ?? '', 'traités séparément'), 'mail_error' => str_contains($_SESSION['admin_result'] ?? '', 'attente de reprise'),
     );
     if (in_array($GLOBALS['input']['route'], array('pages/admin', 'pages/listes', 'pages/idees', 'pages/modif-listes', 'pages/modif-idees', 'pages/compte', 'pages/connexion', 'pages/inscription', 'pages/reset-password'), true)) {
         preg_match('~<main\b.*?</main>~s', $body, $main);
@@ -62,10 +65,11 @@ register_shutdown_function(static function () use ($original, $csrf) {
 set_error_handler(static function ($severity, $message) { throw new ErrorException($message, 0, $severity); });
 class WebPDO extends PDO {
     private bool $active = false;
+    private bool $quota = false;
     private string $hash;
     public function __construct() {
         global $input;
-        $password = 'fixture&pass';
+        $password = 'fixture&pass phrase';
         $this->hash = password_hash(!empty($input['legacy']) ? htmlentities($password) : $password, PASSWORD_BCRYPT, array('cost' => 4));
         if ($input['account'] && empty($input['changed']) && empty($input['unstamped'])) {
             $_SESSION['password_stamp'] = hash('sha256', $this->hash);
@@ -73,7 +77,7 @@ class WebPDO extends PDO {
     }
     public function beginTransaction(): bool { $this->active = true; return true; }
     public function inTransaction(): bool { return $this->active; }
-    public function commit(): bool { global $events; $events[] = 'commit'; $this->active = false; return true; }
+    public function commit(): bool { global $events; if (!$this->quota) $events[] = 'commit'; $this->quota = false; $this->active = false; return true; }
     public function rollBack(): bool { global $events; $events[] = 'rollback'; $this->active = false; return true; }
     public function lastInsertId(?string $name = null): string|false { return '42'; }
     public function prepare(string $query, array $options = array()): PDOStatement|false {
@@ -81,6 +85,8 @@ class WebPDO extends PDO {
     }
     public function run($q, $p) {
         global $events, $input;
+        if (str_starts_with($q, 'INSERT INTO lic_auth_limit')) { $this->quota = in_array($p[0], ['registration', 'sharing-ip', 'sharing-account'], true); return []; }
+        if (str_starts_with($q, 'SELECT attempts FROM lic_auth_limit')) { return [['attempts' => 1]]; }
         if (substr_count($q, '?') !== count($p) || (str_contains($q, 'FOR UPDATE') && !$this->active)) {
             throw new LogicException('incorrect binding or transaction');
         }
@@ -88,15 +94,16 @@ class WebPDO extends PDO {
             if (!empty($input['db_error'])) { throw new RuntimeException('fixture-private'); }
             return !empty($input['deleted']) ? array() : array(array('id' => 1, 'fonction' => $input['role'], 'motdepasse' => $this->hash));
         }
-        if (str_starts_with($q, 'SELECT id, motdepasse FROM')) {
+        if (str_starts_with($q, 'SELECT id, password_format, motdepasse FROM')) {
             $account = array('id' => 1, 'motdepasse' => $this->hash);
             return !empty($input['auth_missing']) ? array()
                 : (!empty($input['auth_ambiguous']) ? array($account, $account) : array($account));
         }
-        if (str_starts_with($q, 'SELECT motdepasse FROM')) { return array(array('motdepasse' => empty($input['race']) ? $this->hash : 'changed')); }
+        if (str_starts_with($q, 'SELECT password_format, motdepasse FROM')) { return array(array('motdepasse' => empty($input['race']) ? $this->hash : 'changed')); }
         if (str_starts_with($q, 'SELECT id FROM lic_compte WHERE mail')) {
             return !empty($input['email_exists']) ? array(array('id' => 1)) : array();
         }
+        if (str_starts_with($q, 'UPDATE lic_compte SET last_activity_at')) return [];
         if (str_starts_with($q, 'INSERT INTO lic_compte') || str_starts_with($q, 'UPDATE lic_compte SET motdepasse')) {
             if (str_starts_with($q, 'INSERT') && !empty($input['duplicate_email'])) {
                 $error = new PDOException('fixture duplicate');
@@ -104,7 +111,7 @@ class WebPDO extends PDO {
                 throw $error;
             }
             $hash = str_starts_with($q, 'INSERT') ? $p[2] : $p[0];
-            if (!$this->active || !password_verify('fixture&pass', $hash)) { throw new LogicException('password'); }
+            if (!$this->active || !password_verify('fixture&pass phrase', $hash)) { throw new LogicException('password'); }
             $events[] = 'raw_hash'; return array();
         }
         if (str_starts_with($q, 'INSERT INTO lic_connexion')) {
@@ -117,6 +124,11 @@ class WebPDO extends PDO {
         if (str_starts_with($q, 'SELECT id, mail FROM lic_compte')) {
             return array(array('id' => 2, 'mail' => !empty($input['missing_mail']) ? '' : 'a@example.invalid'), array('id' => 3, 'mail' => 'b@example.invalid'));
         }
+        if (str_starts_with($q, 'SELECT admin_id FROM lic_admin_submission')) return [];
+        if (str_starts_with($q, 'INSERT INTO lic_admin_submission')) return [];
+        if (str_starts_with($q, 'INSERT INTO lic_mail_outbox')) { $GLOBALS['queue'][$this->lastInsertId()] = ['kind'=>$p[0], 'recipient'=>$p[1], 'payload'=>$p[2]]; return []; }
+        if (str_starts_with($q, 'UPDATE lic_mail_outbox')) return [];
+        if (str_starts_with($q, 'SELECT * FROM lic_mail_outbox')) return [$GLOBALS['queue'][$p[0]]];
         if (str_starts_with($q, 'INSERT INTO lic_notif')) {
             if (!empty($input['notification_error']) && $p[0] == 3) { throw new RuntimeException('fixture-private'); }
             $events[] = 'notify:' . $p[0]; return array();
@@ -155,7 +167,7 @@ class WebPDO extends PDO {
         if (str_starts_with($q, 'SELECT lic_compte.id as compteId')) {
             $events[] = 'rights';
             return $input['rights'] ?? array(array('compteId' => 2, 'authId' => 3, 'mail' => 'a@example.invalid',
-                'droit' => 'lecteur', 'created_to' => '2020-01-02 12:00:00', 'fonction' => 'client'));
+                'prenom' => 'Personne', 'nom' => 'Fixture', 'droit' => 'lecteur', 'created_to' => '2020-01-02 12:00:00', 'fonction' => 'client'));
         }
         if (str_starts_with($q, 'SELECT lic_liste.id, lic_liste.nom, lic_liste.partage')) {
             if (!str_contains($q, 'ORDER BY (lic_autorisation.type = "proprietaire") DESC')) { throw new LogicException('owner_priority'); }
@@ -199,6 +211,7 @@ class WebStatement extends PDOStatement {
     public function __construct(private WebPDO $db, private string $q) {}
     public function execute(?array $params = null): bool { $this->rows = $this->db->run($this->q, $params ?? array()); return true; }
     public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed { return array_shift($this->rows) ?? false; }
+    public function fetchColumn(int $column = 0): mixed { $r=array_shift($this->rows); return $r ? array_values($r)[$column] : false; }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows; }
     public function closeCursor(): bool { return true; }
     public function rowCount(): int { return 1; }
@@ -316,7 +329,7 @@ def run_checks():
 
         lists = "pages/listes"
         guest = case(lists, account=None)
-        assert guest["status"] == 302 and not guest["main"]
+        assert guest["status"] == 302 and not guest["main"], guest
         empty = case(lists)
         assert empty["status"] == 200 and ">Mes listes</h1>" in empty["main"] and "<li " not in empty["main"]
         me = {"id": "1", "prenom": "Moi"}
@@ -346,22 +359,22 @@ def run_checks():
         assert 'aria-invalid="true"' in invalid_profile["main"] and "secret-fixture" not in invalid_profile["main"]
         missing_profile = case("pages/compte", profile_missing=True)
         assert missing_profile["events"] == ["profile"]
-        credentials = {"Mail": "test@example.invalid", "MDP": "fixture&pass"}
+        credentials = {"Mail": "test@example.invalid", "MDP": "fixture&pass phrase"}
         for legacy in (False, True):
             v = case(page, credentials, legacy=legacy, account=None)
             assert v["account"] == 1 and v["stamped"] and v["regenerated"] and v["csrf_rotated"]
-            assert v["events"] == (["raw_hash"] if legacy else []) + ["history:1", "commit"]
+            assert v["events"] == ["commit", "history:1", "commit"]
         for bad in ([], "", "wrong", "pass\0bad"):
             v = case(page, {**credentials, "MDP": bad}, account=None)
-            assert not v["events"] and not v["account"] and v["status"] == 200
+            assert v["events"] == ["commit"] and not v["account"] and v["status"] == 200
         v = case(page, credentials, account=None, race=True, legacy=True)
-        assert not v["account"] and v["events"] == ["rollback"]
+        assert not v["account"] and v["events"] == ["commit", "rollback"]
         for options in ({"auth_missing": True}, {"auth_ambiguous": True}):
             v = case(page, credentials, account=None, **options)
-            assert not v["account"] and not v["events"]
+            assert not v["account"] and v["events"] == ["commit"]
         v = case(page, credentials, account=None, history_failure=True, legacy=True)
         assert v["generic"] and v["status"] == 503 and not v["account"]
-        assert v["events"] == ["raw_hash", "rollback"]
+        assert v["events"] == ["commit", "rollback"]
         signup = {**credentials, "Nom": "Test", "Prénom": "Bob", "CGU": "on"}
         v = case("pages/inscription", signup, account=None)
         assert v["account"] == "42" and v["regenerated"] and v["csrf_rotated"] and v["events"] == ["raw_hash", "history:42", "commit"]
@@ -369,6 +382,7 @@ def run_checks():
         assert v["generic"] and v["status"] == 503 and not v["account"] and v["events"][-1] == "rollback"
         v = case("pages/inscription", signup, account=None, email_exists=True)
         assert not v["account"] and not v["events"] and v["status"] == 200
+        assert "déjà utilisée" not in v["main"]
         assert 'value="test@example.invalid"' in v["main"] and 'aria-invalid="true"' in v["main"]
         assert 'checked' in v["main"] and "fixture&amp;pass" not in v["main"]
         invalid_signup = case("pages/inscription", {**signup, "Prénom": "A &amp; <B>", "MDP": "a" * 73}, account=None)
@@ -387,15 +401,19 @@ def run_checks():
         assert 'name="_csrf_token"' in admin_page["main"] and 'value="tous"' in admin_page["main"]
         v = case("pages/admin", db_error=True)
         assert not v["admin"] and v["generic"] and v["status"] == 503
-        admin = {"Comptes": ["tous"], "Titre": "<svg onload=1>", "Message": "Test"}
+        admin = {"Comptes": ["tous"], "Titre": "<svg onload=1>", "Message": "Test", "submission": "a" * 64}
+        for invalid_form in ({"expired_form": True}, {}):
+            forged = admin if invalid_form else {**admin, "submission": "b" * 64}
+            v = case("pages/admin", forged, role="admin", **invalid_form)
+            assert v["status"] == 400 and not v["events"] and "formulaire a expiré" in v["main"]
         v = case("pages/admin", admin, role="admin")
         assert v["events"] == ["notify:2", "notify:3", "commit", "mail", "mail"] and v["sent"]
         v = case("pages/admin", admin, role="admin", mail_error=True)
         assert v["mail_error"] and not v["sent"] and v["events"] == ["notify:2", "notify:3", "commit", "mail", "mail"]
         v = case("pages/admin", admin, role="admin", missing_mail=True)
-        assert v["mail_error"] and v["events"] == ["notify:2", "notify:3", "commit", "mail"]
+        assert v["events"] == ["notify:2", "notify:3", "commit", "mail"]
         v = case("pages/admin", admin, role="admin", notification_error=True)
-        assert v["generic"] and v["events"] == ["notify:2", "rollback"]
+        assert v["status"] == 503 and "Vos saisies" in v["main"] and v["events"] == ["notify:2", "rollback"]
         v = case("pages/admin", admin, role="admin", revoked=True)
         assert v["status"] == 403 and v["events"] == ["rollback"]
         for ids in (["2", "tous"], ["2", "2"], "2", ["2abc"], [[]]):
@@ -461,12 +479,12 @@ def run_checks():
         list_form = "pages/modif-listes"
         assert case(list_form)["create"]
         duo = case(list_form, get={"type": "duo"})
-        assert duo["events"] == ["candidates"] and "Zoé TEST - a@example.invalid" in duo["main"]
+        assert duo["events"] == [] and "a@example.invalid" not in duo["main"] and 'name="Co-propriétaire"' in duo["main"]
         owner = case(list_form, get=link)
         assert owner["events"] == ["editable", "rights"] and "Liste &lt;test&gt;" in owner["main"]
         assert 'for="LabelNom"' in owner["main"] and 'for="share-email"' in owner["main"]
         assert 'formnovalidate hidden data-confirm-title=' in owner["main"] and 'class="confirmation-fallback"' in owner["main"]
-        assert "a@example.invalid" in owner["main"] and "02/01/2020 12:00:00" in owner["main"]
+        assert "a@example.invalid" not in owner["main"] and "02/01/2020 12:00:00" in owner["main"]
         invalid_list = {"save": "10", "Nom": "   ", "Partage": "public"}
         invalid = case(list_form, invalid_list, get=link)
         assert invalid["status"] == 400 and "commit" not in invalid["events"]
@@ -474,8 +492,8 @@ def run_checks():
         assert 'selected value="public"' in invalid["main"]
         denied = case(list_form, invalid_list, get=link, right="lecteur")
         assert denied["status"] == 302 and not denied["main"]
-        invalid_duo = case(list_form, {"save": "0", "Nom": " ", "Partage": "limite", "Co-propriétaire": "2"}, get={"type": "duo"})
-        assert invalid_duo["status"] == 400 and 'value="2" selected' in invalid_duo["main"]
+        invalid_duo = case(list_form, {"save": "0", "Nom": " ", "Partage": "limite", "Co-propriétaire": "person@example.invalid"}, get={"type": "duo"})
+        assert invalid_duo["status"] == 400 and 'value="person@example.invalid"' in invalid_duo["main"]
         assert 'selected value="limite"' in invalid_duo["main"] and "commit" not in invalid_duo["events"]
         invalid_visibility = case(list_form, {"save": "10", "Nom": "Essai", "Partage": "invalid"}, get=link)
         assert invalid_visibility["status"] == 400 and "commit" not in invalid_visibility["events"]
@@ -486,12 +504,12 @@ def run_checks():
         invalid_role = case(list_form, {"new_droit_auth_id": "3", "new_droit": "invalid"}, get=link)
         assert invalid_role["status"] == 400 and "commit" not in invalid_role["events"]
         assert 'aria-describedby="erreur-partage" autofocus' in invalid_role["main"]
-        rights = [{"compteId": 2, "authId": 3, "mail": "a@example.invalid", "droit": "lecteur",
+        rights = [{"compteId": 2, "authId": 3, "mail": "a@example.invalid", "prenom": "Premier", "nom": "Fixture", "droit": "lecteur",
                    "created_to": "2020-01-02 12:00:00", "fonction": "client"},
-                  {"compteId": 3, "authId": 4, "mail": "b@example.invalid", "droit": "moderateur",
+                  {"compteId": 3, "authId": 4, "mail": "b@example.invalid", "prenom": "Deuxième", "nom": "Fixture", "droit": "moderateur",
                    "created_to": "2020-01-02 12:00:00", "fonction": "client"}]
         invalid_role = case(list_form, {"new_droit_auth_id": "3", "new_droit": "invalid"}, get=link, rights=rights)
-        other_row = re.search(r'<tr>[^<]*<th scope="row">[^<]*b@example\.invalid.*?</tr>', invalid_role["main"], re.S).group()
+        other_row = re.search(r'<tr>[^<]*<th scope="row">[^<]*Deuxième Fixture.*?</tr>', invalid_role["main"], re.S).group()
         assert 'selected value="moderateur"' in other_row
         for account_id, role, function, role_disabled, removal_disabled in (
             (2, "lecteur", "client", False, False),
@@ -500,7 +518,7 @@ def run_checks():
             (1, "lecteur", "client", False, True),
         ):
             rights = [{"compteId": account_id, "authId": 3, "mail": "a@example.invalid",
-                       "droit": role, "created_to": "2020-01-02 12:00:00", "fonction": function}]
+                       "droit": role, "created_to": "2020-01-02 12:00:00", "fonction": function, "prenom": "Personne", "nom": "Fixture"}]
             main = case(list_form, get=link, rights=rights)["main"]
             select = re.search(r'<select[^>]+name="new_droit"[^>]*>', main).group()
             removal = re.search(r'<button[^>]+name="share_delete"[^>]*>', main).group()

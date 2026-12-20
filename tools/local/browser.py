@@ -400,7 +400,7 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         assert field("CGU").is_selected() and not field("MDP").get_attribute("value")
         assert field("Mail").get_attribute("aria-invalid") == "true"
         assert field("Mail").get_attribute("aria-describedby") == "ErreurMail"
-        assert "déjà utilisée" in driver.find_element(By.ID, "ErreurMail").text
+        assert "Création indisponible" in driver.find_element(By.ID, "ErreurMail").text
         assert driver.switch_to.active_element.get_attribute("id") == "erreur-inscription"
         check_identity_layout()
 
@@ -619,6 +619,10 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         visit("/pages/admin/")
         assert urlsplit(driver.current_url).path == "/pages/listes/"
         login("owner")
+        visit("/pages/modif-listes/?type=duo")
+        assert field("Co-propriétaire").tag_name == "input"
+        assert not driver.find_elements(By.CSS_SELECTOR, "datalist, select[name='Co-propriétaire']")
+        assert "reader@example.invalid" not in driver.page_source and "second@example.invalid" not in driver.page_source
         visit("/pages/modif-idees/?idee=2")
         assert field("delete").is_displayed()
         field("Achat").click()
@@ -636,13 +640,29 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         field("Comptes[]").send_keys(Keys.ARROW_DOWN)
         assert any(option.is_selected() and option.get_attribute("value") != "tous"
                    for option in Select(field("Comptes[]")).options)
+        # Invalid selection must retain form, escaped content, context and accessible focus.
+        field("Titre").send_keys("Test administratif")
+        field("Message").send_keys("Brouillon &lt;test&gt;")
+        recipients = Select(field("Comptes[]"))
+        recipients.deselect_all()
+        recipients.select_by_value("tous")
+        recipients.select_by_value("2")
+        submit(field("Titre"))
+        assert "Vérifiez les destinataires" in body()
+        assert field("Titre").get_attribute("value") == "Test administratif"
+        assert field("Message").get_attribute("value") == "Brouillon &lt;test&gt;"
+        assert len(Select(field("Comptes[]")).all_selected_options) == 2
+        assert driver.execute_script("return document.activeElement.id") == "erreur-admin"
+        check_form_layout()
+        field("Titre").clear()
+        field("Message").clear()
         field("Titre").send_keys("Test administratif")
         field("Message").send_keys("Message de verification")
         recipients = Select(field("Comptes[]"))
         recipients.deselect_all()  # "Tous les comptes" is selected by default.
         recipients.select_by_value("3")
         submit(field("Titre"))
-        assert "Les notifications ont bien été envoyées." in body()
+        assert "Notifications enregistrées." in body()
         messages = mail("messages")["messages"]
         assert len(messages) == 3
         admin_mail = mail("message/"+messages[0]["ID"])
@@ -705,7 +725,7 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         visit("/pages/modif-listes/?" + list_query)
         field("share_email").send_keys("reader@example.invalid")
         submit(field("share_email"))
-        assert "L'utilisateur a bien été ajouté." in body()
+        assert "Demande traitée." in body()
         login("reader")
         visit("/pages/idees/?" + list_query)
         assert "Liste de verification" in body()
@@ -717,21 +737,19 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         tab_to(".management-page input[name='Nom']")
         field("share_email").send_keys("unknown@example.invalid")
         submit(field("share_email"))
-        assert "Aucun utilisateur ne correspond" in body()
-        assert field("share_email").get_attribute("value") == "unknown@example.invalid"
-        assert field("share_email").get_attribute("aria-invalid") == "true"
-        assert driver.switch_to.active_element == field("share_email")
+        assert "Demande traitée." in body()
+        assert field("share_email").get_attribute("value") == ""
         field("share_email").clear()
         field("share_email").send_keys("moderator@example.invalid")
         submit(field("share_email"))
-        assert "L'utilisateur a bien été ajouté." in body()
-        row = driver.find_element(By.XPATH, "//tr[th[contains(., 'moderator@example.invalid')]]")
+        assert "Demande traitée." in body()
+        row = driver.find_element(By.XPATH, "//tr[th[contains(., 'Moderator Fixture')]]")
         Select(row.find_element(By.NAME, "new_droit")).select_by_value("moderateur")
         role_button = row.find_element(By.NAME, "new_droit_auth_id")
         driver.execute_script("arguments[0].scrollIntoView({block:'center',behavior:'instant'})", role_button)
         role_button.click()
         WebDriverWait(driver, 10).until(EC.staleness_of(role_button))
-        saved = driver.find_element(By.XPATH, "//tr[th[contains(., 'moderator@example.invalid')]]//select")
+        saved = driver.find_element(By.XPATH, "//tr[th[contains(., 'Moderator Fixture')]]//select")
         assert Select(saved).first_selected_option.get_attribute("value") == "moderateur"
         for visibility in ("public", "limite"):
             Select(field("Partage")).select_by_value(visibility)
@@ -800,17 +818,17 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         driver.execute_cdp_cmd("Emulation.setScriptExecutionDisabled", {"value": False})
 
         visit("/pages/modif-listes/?" + list_query)
-        row = driver.find_element(By.XPATH, "//tr[th[contains(., 'reader@example.invalid')]]")
+        row = driver.find_element(By.XPATH, "//tr[th[contains(., 'Reader Fixture')]]")
         remove = row.find_element(By.NAME, "share_delete")
         driver.execute_script("arguments[0].scrollIntoView({block:'center',behavior:'instant'})", remove)
         remove.click()
         dialog = driver.find_element(By.ID, "management-confirm")
-        assert "reader@example.invalid" in dialog.text
+        assert "Reader Fixture" in dialog.text
         dialog.find_element(By.CSS_SELECTOR, "[data-confirm-cancel]").click()
         assert driver.switch_to.active_element == remove
         driver.execute_cdp_cmd("Emulation.setScriptExecutionDisabled", {"value": True})
         visit("/pages/modif-listes/?" + list_query)
-        row = driver.find_element(By.XPATH, "//tr[th[contains(., 'reader@example.invalid')]]")
+        row = driver.find_element(By.XPATH, "//tr[th[contains(., 'Reader Fixture')]]")
         assert not row.find_element(By.CSS_SELECTOR, ".confirmation-js").is_displayed()
         details = row.find_element(By.CSS_SELECTOR, ".confirmation-fallback")
         summary = details.find_element(By.TAG_NAME, "summary")
@@ -820,7 +838,7 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         assert driver.switch_to.active_element == confirmation
         driver.execute_script("arguments[0].scrollIntoView({block:'center',behavior:'instant'})", confirmation)
         confirmation.click()
-        WebDriverWait(driver, 10).until(lambda _: not driver.find_elements(By.XPATH, "//tr[th[contains(., 'reader@example.invalid')]]"))
+        WebDriverWait(driver, 10).until(lambda _: not driver.find_elements(By.XPATH, "//tr[th[contains(., 'Reader Fixture')]]"))
         driver.execute_cdp_cmd("Emulation.setScriptExecutionDisabled", {"value": False})
         Select(field("Partage")).select_by_value("prive")
         submit(field("Nom"))
@@ -833,14 +851,14 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         assert "Créer une liste en duo" in body()
         field("Nom").send_keys("   ")
         Select(field("Partage")).select_by_value("limite")
-        Select(field("Co-propriétaire")).select_by_value("3")
+        field("Co-propriétaire").send_keys("second@example.invalid")
         submit(field("Nom"))
         assert "Saisissez un nom de liste valide" in body()
         assert field("Nom").get_attribute("value") == "   "
         assert field("Nom").get_attribute("aria-invalid") == "true"
         assert driver.switch_to.active_element == field("Nom")
         assert Select(field("Partage")).first_selected_option.get_attribute("value") == "limite"
-        assert Select(field("Co-propriétaire")).first_selected_option.get_attribute("value") == "3"
+        assert field("Co-propriétaire").get_attribute("value") == "second@example.invalid"
         field("Nom").clear()
         field("Nom").send_keys("Liste duo vérification")
         submit(field("Nom"))
@@ -848,6 +866,20 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         login("second")
         visit("/pages/modif-listes/?" + duo_query)
         assert field("Nom").get_attribute("value") == "Liste duo vérification"
+        # Budget is shared with earlier duo/share requests; proxy headers cannot reset it.
+        fields = {"_csrf_token": field("_csrf_token").get_attribute("value"),
+                  "share": field("save").get_attribute("value"), "share_email": "absent@example.invalid"}
+        cookie = driver.get_cookie("PHPSESSID")
+        request = Request(ORIGIN + "/pages/modif-listes/?" + duo_query,
+                          data=urlencode(fields).encode(),
+                          headers={"Cookie": cookie["name"] + "=" + cookie["value"], "X-Forwarded-For": "192.0.2.222"})
+        try:
+            urlopen(request, context=TLS, timeout=10)
+            raise AssertionError("Expected sharing quota refusal")
+        except HTTPError as error:
+            assert error.code == 429 and error.headers["Retry-After"] == "900"
+            html = error.read().decode()
+            assert "Trop de demandes" in html and "<main" in html
         field("delete").click()
         dialog = driver.find_element(By.ID, "management-confirm")
         assert "Liste duo vérification" in dialog.text
