@@ -49,7 +49,12 @@ try {
     } elseif (isset($_POST['Mail'])) {
         $mail = $_POST['Mail'];
         $captcha = $_POST['g-recaptcha-response'] ?? null;
-        if (!\App\Support\Validation::email($mail) || !\App\Support\Validation::text($captcha)) {
+        $allowed = (new \App\Security\AttemptLimiter($bdd))->allow('recovery', connection_address($_SERVER['REMOTE_ADDR'] ?? null));
+        if (!$allowed) {
+            http_response_code(429);
+            header('Retry-After: 900');
+            $alert = 'Trop de demandes depuis cette connexion. Réessayez plus tard.';
+        } elseif (!\App\Support\Validation::email($mail) || !\App\Support\Validation::text($captcha)) {
             $alert = 'Adresse mail ou CAPTCHA invalide.';
         } else {
             $url = 'https://www.google.com/recaptcha/api/siteverify';

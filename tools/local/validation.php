@@ -19,7 +19,7 @@ foreach ([['Texte', true], ['  ', false], ["a\0b", false], ["\xff", false], [[],
         throw new RuntimeException('Text validation regression.');
     }
 }
-foreach ([['x', true], [str_repeat('x', 72), true], [str_repeat('x', 73), false], ['', false], ["a\0b", false]] as [$value, $expected]) {
+foreach ([['x', false], [str_repeat('x', 14), false], [str_repeat('x', 15), true], [str_repeat("\u{00e9}", 15), true], [str_repeat("\u{00e9}", 37), false], ["\xff", false], [str_repeat('x', 72), true], [str_repeat('x', 73), false], ['', false], ["a\0b", false]] as [$value, $expected]) {
     if (Validation::newPassword($value) !== $expected) {
         throw new RuntimeException('Password validation regression.');
     }

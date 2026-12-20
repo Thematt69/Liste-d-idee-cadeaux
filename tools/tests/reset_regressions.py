@@ -43,6 +43,8 @@ class ResetPDO extends PDO {
     public function queryFixture(string $query, array $params): array {
         global $fixture;
         $this->affected = 0;
+        if (str_starts_with($query, 'INSERT INTO lic_auth_limit')) { return []; }
+        if (str_starts_with($query, 'SELECT attempts FROM lic_auth_limit')) { return [['attempts' => 1]]; }
         if (substr_count($query, '?') !== count($params)) { throw new LogicException('parameter_count'); }
         if (str_contains($query, 'FOR UPDATE') && !$this->inTransaction()) { throw new LogicException('missing_transaction'); }
         if (str_starts_with($query, 'SELECT lic_compte.id FROM lic_password_reset')) {
@@ -55,6 +57,7 @@ class ResetPDO extends PDO {
         if (str_starts_with($query, 'SELECT id, mail FROM lic_compte')) {
             return strtolower($params[0]) === 'account@example.invalid' && empty($fixture['deleted']) ? array(array('id' => 1, 'mail' => 'account@example.invalid')) : array();
         }
+        if (str_starts_with($query, 'SELECT token_hash FROM lic_password_reset')) { return []; }
         if (str_starts_with($query, 'INSERT INTO lic_password_reset')) {
             $this->state['tokens'][$params[0]] = array('valid' => true); return array();
         }
@@ -98,7 +101,7 @@ ob_start();
 try { require __DIR__ . '/controller.php'; } catch (Throwable $error) { $failure = get_class($error); }
 ob_end_clean();
 echo json_encode(array('state' => $bdd->state, 'old_valid' => password_verify('old-password', $bdd->state['password']),
-    'new_valid' => password_verify('new-password', $bdd->state['password']), 'info' => $info, 'alert' => $alert,
+    'new_valid' => password_verify('new-password phrase', $bdd->state['password']), 'info' => $info, 'alert' => $alert,
     'in_transaction' => $bdd->inTransaction(), 'status' => http_response_code(), 'failure' => $failure));
 '''
 
@@ -150,7 +153,7 @@ def run_checks():
         assert result['old_valid'] and not result['state']['mail']
         token = raw
         tokens = {hashlib.sha256(token.encode()).hexdigest(): {'valid': True}}
-        reset = {'reset': token, 'Mail': 'account@example.invalid', 'MDP': 'new-password'}
+        reset = {'reset': token, 'Mail': 'account@example.invalid', 'MDP': 'new-password phrase'}
         result = case(reset, get={'reset': token}, tokens=tokens)
         assert result['new_valid'] and not result['state']['tokens'] and result['state']['notifications'] == 1
         replay = case({**reset, 'MDP': 'unexpected-change'}, get={'reset': token},

@@ -14,7 +14,7 @@ final class ProfileRepository
     public function lockAccount(int|string $id): array|false
     {
         $statement = $this->database->prepare(
-            'SELECT motdepasse, mail FROM lic_compte WHERE id = ? AND deleted_to IS NULL FOR UPDATE'
+            'SELECT password_format, motdepasse, mail FROM lic_compte WHERE id = ? AND deleted_to IS NULL FOR UPDATE'
         );
         if ($statement === false) {
             throw new RuntimeException('Lecture du profil impossible.');
@@ -85,7 +85,7 @@ final class ProfileRepository
         $params = [htmlentities($firstName), htmlentities($lastName)];
         if ($hash !== null) {
             $params[] = $hash;
-            $sql = 'UPDATE lic_compte SET prenom = ?, nom = ?, motdepasse = ?, mail = ?
+            $sql = 'UPDATE lic_compte SET prenom = ?, nom = ?, motdepasse = ?, password_format = \'raw-v1\', mail = ?
                     WHERE id = ? AND deleted_to IS NULL';
         } else {
             $sql = 'UPDATE lic_compte SET prenom = ?, nom = ?, mail = ?

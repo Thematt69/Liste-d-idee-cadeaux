@@ -17,6 +17,8 @@ COPY . /opt/source/
 RUN --network=none COMPOSER_DISABLE_NETWORK=1 composer install --no-dev --no-interaction --no-plugins --no-scripts --no-progress \
     && mkdir /artifact \
     && cp -a index.php .htaccess css js images pages scripts widgets src templates build /artifact/ \
+    && mkdir -p /artifact/tools/migrations \
+    && cp tools/migrations/*.sql /artifact/tools/migrations/ \
     && diff -qr pages /artifact/pages \
     && diff -qr scripts /artifact/scripts \
     && diff -qr src /artifact/src \
@@ -25,6 +27,7 @@ RUN --network=none COMPOSER_DISABLE_NETWORK=1 composer install --no-dev --no-int
     && php -r 'require "/artifact/build/phase3-vendor/autoload.php"; exit(class_exists("App\\Controller\\ListIndexController") ? 0 : 1);' \
     && php -r 'require "/artifact/build/phase3-vendor/autoload.php"; exit(class_exists("App\\Controller\\ListFormController") && class_exists("App\\Controller\\IdeaFormController") ? 0 : 1);' \
     && php -r 'require "/artifact/build/phase3-vendor/autoload.php"; exit(class_exists("App\\Controller\\ProfileController") ? 0 : 1);' \
+    && php -r 'require "/artifact/build/phase3-vendor/autoload.php"; exit(class_exists("App\\Security\\Password") && class_exists("App\\Security\\AttemptLimiter") ? 0 : 1);' \
     && test -f /artifact/templates/modif-listes/index.php \
     && test -f /artifact/templates/modif-idees/index.php \
     && test -f /artifact/templates/connexion/index.php \

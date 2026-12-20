@@ -47,7 +47,7 @@
                                     <div>
                                         <label for="LabelMDP" class="form-label">Mot de passe (obligatoire)</label>
                                         <input name="MDP" type="password" class="form-control" id="LabelMDP" autocomplete="new-password" aria-describedby="DescriptionMDP<?php if ($erreurMotDePasse) echo ' ErreurMDP'; ?>" required <?php if ($erreurMotDePasse) echo 'aria-invalid="true"'; ?>>
-                                        <div id="DescriptionMDP" class="form-hint">Choisissez un mot de passe non vide, de 72 octets maximum.</div>
+                                        <div id="DescriptionMDP" class="form-hint">Choisissez une phrase de passe d’au moins 15 caractères, de 72 octets UTF-8 maximum. Les espaces et caractères spéciaux sont acceptés, sans transformation.</div>
                                         <?php if ($erreurMotDePasse) { ?><div id="ErreurMDP" class="field-error">Vérifiez le mot de passe et saisissez-le à nouveau.</div><?php } ?>
                                     </div>
                                     <div class="identity-wide">

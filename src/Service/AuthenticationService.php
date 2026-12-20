@@ -3,7 +3,6 @@
 namespace App\Service;
 
 use App\Repository\AuthenticationRepository;
-use App\Support\Validation;
 use PDO;
 use Throwable;
 
@@ -23,22 +22,17 @@ final class AuthenticationService
         }
 
         $hash = $account['motdepasse'];
-        $valid = password_verify($password, $hash);
-        $legacy = !$valid && password_verify(htmlentities($password), $hash);
-        if (!$valid && !$legacy) {
+        if (!\App\Security\Password::verify($password, $account)) {
             return false;
         }
 
         $this->database->beginTransaction();
         try {
             $current = $this->accounts->lockPassword($account['id']);
-            if (!$current || !hash_equals($hash, $current['motdepasse'])) {
+            if (!$current || !hash_equals($hash, $current['motdepasse'])
+                || ($current['password_format'] ?? 'legacy-unknown') !== ($account['password_format'] ?? 'legacy-unknown')) {
                 $this->database->rollBack();
                 return false;
-            }
-            if ($legacy && Validation::newPassword($password)) {
-                $hash = password_hash($password, PASSWORD_DEFAULT);
-                $this->accounts->updatePassword($account['id'], $hash);
             }
             $this->accounts->recordConnection($account['id'], $address);
             $this->database->commit();

@@ -25,6 +25,9 @@ final class RegistrationService
         string $address
     ): array|false
     {
+        if (!Validation::newPassword($password)) {
+            throw new \InvalidArgumentException('Nouveau mot de passe invalide.');
+        }
         if ($this->accounts->emailExists($email)) {
             return false;
         }

@@ -66,6 +66,18 @@ final class PasswordResetRepository
         }
     }
 
+    public function recentlyIssued(int|string $accountId): bool
+    {
+        $statement = $this->prepare('SELECT token_hash FROM lic_password_reset WHERE id_compte = ?
+            AND expires_at > DATE_ADD(UTC_TIMESTAMP(), INTERVAL 29 MINUTE) LIMIT 1');
+        try {
+            $statement->execute([$accountId]);
+            return (bool) $statement->fetch();
+        } finally {
+            $statement->closeCursor();
+        }
+    }
+
     public function deleteToken(string $hash): void
     {
         $statement = $this->prepare('DELETE FROM lic_password_reset WHERE token_hash = ?');
@@ -78,7 +90,7 @@ final class PasswordResetRepository
 
     public function changePassword(int|string $accountId, string $password): void
     {
-        $statement = $this->prepare('UPDATE lic_compte SET motdepasse = ? WHERE id = ? AND deleted_to IS NULL');
+        $statement = $this->prepare('UPDATE lic_compte SET motdepasse = ?, password_format = \'raw-v1\' WHERE id = ? AND deleted_to IS NULL');
         try {
             $statement->execute([password_hash($password, PASSWORD_DEFAULT), $accountId]);
             if ($statement->rowCount() !== 1) {

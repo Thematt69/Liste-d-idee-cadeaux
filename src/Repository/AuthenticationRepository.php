@@ -29,7 +29,7 @@ final class AuthenticationRepository
 
     public function findByEmail(string $email): array|false
     {
-        $statement = $this->database->prepare('SELECT id, motdepasse FROM lic_compte
+        $statement = $this->database->prepare('SELECT id, password_format, motdepasse FROM lic_compte
             WHERE mail IN (?, ?) AND deleted_to IS NULL LIMIT 2');
         if ($statement === false) {
             throw new RuntimeException('Lecture du compte impossible.');
@@ -47,7 +47,7 @@ final class AuthenticationRepository
     public function lockPassword(int|string $accountId): array|false
     {
         $statement = $this->database->prepare(
-            'SELECT motdepasse FROM lic_compte WHERE id = ? AND deleted_to IS NULL FOR UPDATE'
+            'SELECT password_format, motdepasse FROM lic_compte WHERE id = ? AND deleted_to IS NULL FOR UPDATE'
         );
         if ($statement === false) {
             throw new RuntimeException('Lecture du mot de passe impossible.');
@@ -63,7 +63,7 @@ final class AuthenticationRepository
     public function updatePassword(int|string $accountId, string $hash): void
     {
         $statement = $this->database->prepare(
-            'UPDATE lic_compte SET motdepasse = ? WHERE id = ? AND deleted_to IS NULL'
+            'UPDATE lic_compte SET motdepasse = ?, password_format = \'raw-v1\' WHERE id = ? AND deleted_to IS NULL'
         );
         if ($statement === false) {
             throw new RuntimeException('Migration du hachage impossible.');
@@ -94,7 +94,7 @@ final class AuthenticationRepository
 
     public function createAccount(string $firstName, string $lastName, string $hash, string $email): string|false
     {
-        $statement = $this->database->prepare('INSERT INTO lic_compte (prenom,nom,motdepasse,mail) VALUES (?,?,?,?)');
+        $statement = $this->database->prepare('INSERT INTO lic_compte (prenom,nom,motdepasse,mail,password_format) VALUES (?,?,?,?, \'raw-v1\')');
         if ($statement === false) {
             throw new RuntimeException('Creation du compte impossible.');
         }

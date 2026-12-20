@@ -65,7 +65,7 @@
                             <div>
                                 <label for="LabelNewMDP" class="form-label">Nouveau mot de passe (facultatif)</label>
                                 <input name="NewMDP" type="password" class="form-control" id="LabelNewMDP" autocomplete="new-password" aria-describedby="DescriptionNewMDP<?php if ($erreurNouveau) echo ' ErreurNewMDP'; ?>" <?php if ($erreurNouveau) echo 'aria-invalid="true"'; ?>>
-                                <div id="DescriptionNewMDP" class="form-hint">Laissez vide pour le conserver. Sinon, 72 octets maximum.</div>
+                                <div id="DescriptionNewMDP" class="form-hint">Laissez vide pour le conserver. Sinon, au moins 15 caractères, de 72 octets UTF-8 maximum, sans transformation.</div>
                                 <?php if ($erreurNouveau) { ?><div id="ErreurNewMDP" class="field-error"><?php echo $alert === 'Mots de passe identiques !' ? 'Choisissez un mot de passe différent du mot de passe actuel.' : 'Vérifiez le nouveau mot de passe et saisissez-le à nouveau.'; ?></div><?php } ?>
                             </div>
                             <div class="identity-wide management-actions">

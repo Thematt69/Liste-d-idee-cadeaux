@@ -12,8 +12,6 @@
 !images/logo.webp
 !images/logo-cadeau.svg
 !images/favicon-cadeau.svg
-!images/maintenance-resize.mp4
-!images/maintenance-resize.webm
 !index.php
 !composer.json
 !composer.lock
@@ -87,7 +85,6 @@
 !scripts/config/index.php
 !scripts/csrf/index.php
 !scripts/deconnexion/index.php
-!scripts/mail/index.php
 !scripts/mark-notif-read/index.php
 !scripts/output/index.php
 !scripts/session/index.php
@@ -110,3 +107,7 @@
 !tools/local/*.neon
 !tools/local/fixture-captcha.js
 !tools/local/msmtprc
+
+!src/Security/Password.php
+!src/Security/AttemptLimiter.php
+!tools/migrations/002_identity_security.sql

@@ -35,7 +35,7 @@
                                         <div>
                                             <label for="LabelMDP" class="form-label">Nouveau mot de passe (obligatoire)</label>
                                             <input name="MDP" type="password" class="form-control" id="LabelMDP" autocomplete="new-password" aria-describedby="DescriptionMDP<?php if ($invalide) echo ' erreur-recuperation'; ?>" required <?php if ($invalide) echo 'disabled aria-disabled="true"'; ?>>
-                                            <div id="DescriptionMDP" class="form-hint">Choisissez un mot de passe non vide, de 72 octets maximum.</div>
+                                            <div id="DescriptionMDP" class="form-hint">Choisissez une phrase de passe d’au moins 15 caractères, de 72 octets UTF-8 maximum. Les espaces et caractères spéciaux sont acceptés, sans transformation.</div>
                                         </div>
                                         <div class="management-actions">
                                             <button type="submit" name="reset" value="<?php echo $invalide ? '' : safe_output($token); ?>" class="btn btn-primary" <?php echo $invalide ? 'disabled aria-disabled="true"' : ''; ?>>Réinitialiser le mot de passe</button>

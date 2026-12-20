@@ -19,6 +19,9 @@ final class PasswordResetService
 
     public function complete(string $token, string $email, string $password): bool
     {
+        if (!\App\Support\Validation::newPassword($password)) {
+            return false;
+        }
         $this->database->beginTransaction();
         try {
             $account = $this->resets->findToken(hash('sha256', $token), $email);
@@ -46,7 +49,7 @@ final class PasswordResetService
         try {
             $account = $this->resets->lockAccountByEmail($email);
             $result = null;
-            if ($account) {
+            if ($account && !$this->resets->recentlyIssued($account['id'])) {
                 $token = bin2hex(random_bytes(32));
                 $hash = hash('sha256', $token);
                 $this->resets->createToken($hash, $account['id']);

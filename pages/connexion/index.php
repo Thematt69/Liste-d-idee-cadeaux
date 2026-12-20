@@ -15,7 +15,13 @@ if (isset($_POST['Mail'])) {
     $mail = $_POST['Mail'];
     $password = $_POST['MDP'] ?? null;
     $alert = 'Adresse mail ou mot de passe incorrect !';
-    if (\App\Support\Validation::email($mail) && \App\Support\Validation::existingPassword($password)) {
+    $allowed = (new \App\Security\AttemptLimiter($bdd))->allow('login', connection_address($_SERVER['REMOTE_ADDR'] ?? null));
+    if (!$allowed) {
+        http_response_code(429);
+        header('Retry-After: 900');
+        $alert = 'Trop de tentatives depuis cette connexion. Réessayez plus tard.';
+    }
+    if ($allowed && \App\Support\Validation::email($mail) && \App\Support\Validation::existingPassword($password)) {
         require_once __DIR__ . '/../../build/phase3-vendor/autoload.php';
         $service = new \App\Service\AuthenticationService(
             $bdd,

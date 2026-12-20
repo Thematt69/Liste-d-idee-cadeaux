@@ -22,12 +22,14 @@ final class ProfileService
         string $password,
         string $newPassword
     ): array {
+        if ($newPassword !== '' && !\App\Support\Validation::newPassword($newPassword)) {
+            return ['error' => 'Nouveau mot de passe invalide.', 'hash' => null];
+        }
         $this->database->beginTransaction();
         try {
             $account = $this->profiles->lockAccount($id);
             $hash = null;
-            if (!$account || !(password_verify($password, $account['motdepasse'])
-                || password_verify(htmlentities($password), $account['motdepasse']))) {
+            if (!$account || !\App\Security\Password::verify($password, $account)) {
                 $error = 'Mot de passe incorrect !';
             } elseif ($this->profiles->emailExistsForAnotherAccount($email, $id)) {
                 $error = 'Cette adresse mail est déjà utilisée.';

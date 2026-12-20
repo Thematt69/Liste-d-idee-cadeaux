@@ -18,7 +18,8 @@ final class Validation
 
     public static function newPassword(mixed $value): bool
     {
-        return is_string($value) && $value !== '' && strlen($value) <= 72 && !str_contains($value, "\0");
+        return is_string($value) && strlen($value) <= 72 && !str_contains($value, "\0")
+            && preg_match('//u', $value) === 1 && preg_match_all('/./us', $value) >= 15;
     }
 
     public static function email(mixed $value): bool
