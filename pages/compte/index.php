@@ -16,7 +16,7 @@ if (isset($_POST['Mail'])) {
     $password = $_POST['MDP'] ?? null;
     $newPassword = $_POST['NewMDP'] ?? '';
     if (!\App\Http\RequestValidation::profile($_POST)) {
-        $alert = 'Informations invalides. Vérifiez les champs du formulaire.';
+        $alert = 'Informations invalides. Noms : 255 caractères maximum après encodage HTML (accents et symboles compris). Vérifiez les champs du formulaire.';
     } elseif ($newPassword === $password) {
         $alert = 'Mots de passe identiques !';
     } else {

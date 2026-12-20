@@ -17,8 +17,10 @@ COPY . /opt/source/
 RUN --network=none COMPOSER_DISABLE_NETWORK=1 composer install --no-dev --no-interaction --no-plugins --no-scripts --no-progress \
     && mkdir /artifact \
     && cp -a index.php .htaccess css js images pages scripts widgets src templates build /artifact/ \
-    && mkdir -p /artifact/tools/migrations \
+    && mkdir -p /artifact/tools/mail /artifact/tools/migrations \
+    && cp tools/mail/retry.php /artifact/tools/mail/ \
     && cp tools/migrations/*.sql /artifact/tools/migrations/ \
+    && test -f /artifact/src/Service/MailOutbox.php \
     && diff -qr pages /artifact/pages \
     && diff -qr scripts /artifact/scripts \
     && diff -qr src /artifact/src \

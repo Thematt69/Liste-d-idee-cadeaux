@@ -40,14 +40,13 @@ $donnee = $result['idea'];
 $destinataire = $result['recipient'];
 if ($ecriture && !$erreurChamps) {
     $lienListe = rawurlencode($donnee['partage']);
-    if ($destinataire && $destinataire['mail']) {
-        $mailer = new \App\Service\NotificationMailer(
-            \Closure::fromCallable('envoiMail'),
-            \Closure::fromCallable('safe_output')
-        );
-        if (!$mailer->reservation($destinataire['mail'], $suppression ? $donnee['nom'] : $nom, $donnee['partage'], $suppression)) {
-            error_log('Échec de notification de réservation.');
-        }
+    // Même message pour toutes les actions, avec ou sans réservataire : aucun canal latéral.
+    $_SESSION['idea_result'] = 'Action enregistrée. Les éventuels courriels sont traités séparément ; les envois non confirmés sont conservés pour reprise ou rapprochement.';
+    if ($result['mailId'] !== null) {
+        try {
+            $mailer = new \App\Service\NotificationMailer(\Closure::fromCallable('envoiMail'), \Closure::fromCallable('safe_output'));
+            (new \App\Service\MailOutbox($bdd))->deliver($result['mailId'], $mailer);
+        } catch (\Throwable $error) { error_log('Courriel conservé pour rapprochement.'); }
     }
     header('Location: https://family.matthieudevilliers.fr/pages/idees/?liste=' . $lienListe);
     exit();

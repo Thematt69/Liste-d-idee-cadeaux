@@ -25,6 +25,7 @@ services:
       - ./schema.sql:/docker-entrypoint-initdb.d/00-schema.sql:ro
       - ../migrations/001_password_reset_tokens.sql:/docker-entrypoint-initdb.d/10-reset.sql:ro
       - ../migrations/002_identity_security.sql:/docker-entrypoint-initdb.d/20-identity.sql:ro
+      - ../migrations/003_unicode_delivery.sql:/docker-entrypoint-initdb.d/30-delivery.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 3s
@@ -37,6 +38,7 @@ services:
     depends_on:
       db: {condition: service_healthy}
   mail:
+    image: axllent/mailpit:v1.27.8
     environment: {MP_QUIET: "true"}
   captcha:
     <<: *web

@@ -35,7 +35,8 @@ final class RequestValidation
     {
         $ids = $post['Comptes'] ?? null;
         if (!is_array($ids) || !$ids || !array_is_list($ids)
-            || !Validation::text($post['Titre'] ?? null) || !Validation::text($post['Message'] ?? null)) {
+            || !Validation::storedText($post['Titre'] ?? null, false) || trim($post['Titre']) === ''
+            || !Validation::message($post['Message'] ?? null)) {
             return false;
         }
 
@@ -64,8 +65,9 @@ final class RequestValidation
     public static function ideaFields(array $post): bool
     {
         $link = $post['Lien'] ?? '';
-        return Validation::text($post['Nom'] ?? null) && is_string($post['Commentaire'] ?? null)
-            && is_string($post['Prix'] ?? null) && ($link === '' || Validation::httpUrl($link))
+        return Validation::text($post['Nom'] ?? null) && Validation::storedText($post['Commentaire'] ?? null)
+            && Validation::storedText($post['Prix'] ?? null) && Validation::storedText($link)
+            && ($link === '' || Validation::httpUrl($link))
             && (!isset($post['Achat']) || $post['Achat'] === '1')
             && (!isset($post['AchatFrom']) || $post['AchatFrom'] === '1');
     }

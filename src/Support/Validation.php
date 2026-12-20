@@ -13,7 +13,20 @@ final class Validation
     public static function text(mixed $value): bool
     {
         return is_string($value) && trim($value) !== '' && !str_contains($value, "\0")
-            && preg_match('//u', $value) === 1;
+            && self::storedText($value);
+    }
+
+    // Les routes historiques stockent htmlentities(), pas le texte brut.
+    public static function storedText(mixed $value, bool $encoded = true): bool
+    {
+        return is_string($value) && !str_contains($value, "\0") && preg_match('//u', $value) === 1
+            && preg_match_all('/./us', $encoded ? htmlentities($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : $value) <= 255;
+    }
+
+    public static function message(mixed $value): bool
+    {
+        return is_string($value) && trim($value) !== '' && !str_contains($value, "\0")
+            && preg_match('//u', $value) === 1 && strlen($value) <= 65535;
     }
 
     public static function newPassword(mixed $value): bool

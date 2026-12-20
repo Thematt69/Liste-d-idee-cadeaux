@@ -25,7 +25,7 @@
                         }
                     ?>
                         <?php if ($erreurChamps) { ?>
-                            <div class="alert alert-danger" role="alert" id="erreur-idee">Informations invalides. Vérifiez les champs et le lien HTTP ou HTTPS, puis réessayez.</div>
+                            <div class="alert alert-danger" role="alert" id="erreur-idee" tabindex="-1" <?php if (!$nomInvalide && !$lienInvalide) echo 'autofocus'; ?>>Informations invalides. Vérifiez les champs : nom obligatoire, lien HTTP ou HTTPS, 255 caractères maximum par champ après encodage HTML (les accents et symboles peuvent occuper plusieurs caractères).</div>
                         <?php } ?>
                         <div class="card management-panel">
                             <div class="card-body">

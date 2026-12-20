@@ -85,6 +85,7 @@
 !scripts/config/index.php
 !scripts/csrf/index.php
 !scripts/deconnexion/index.php
+!scripts/mail/index.php
 !scripts/mark-notif-read/index.php
 !scripts/output/index.php
 !scripts/session/index.php
@@ -111,3 +112,9 @@
 !src/Security/Password.php
 !src/Security/AttemptLimiter.php
 !tools/migrations/002_identity_security.sql
+
+!src/Service/MailOutbox.php
+!tools/migrations/003_unicode_delivery.sql
+!tools/mail/retry.php
+
+!tools/migrations/003_preflight.sql

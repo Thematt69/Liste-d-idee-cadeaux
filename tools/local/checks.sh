@@ -15,3 +15,5 @@ php tools/local/validation.php
 php tools/local/service-validation.php
 python3 -B tools/local/browser.py
 python3 -B tools/local/identity-http.py
+
+php tools/local/lot2.php

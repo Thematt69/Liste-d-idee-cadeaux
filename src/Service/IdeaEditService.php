@@ -35,6 +35,7 @@ final class IdeaEditService
                 return false;
             }
             $recipient = null;
+            $mailId = null;
             if ($writing) {
                 $this->ideas->save($idea, $accountId, $editing, $delete, $owner, $fields);
                 if ($editing && $owner && ($delete || $fields['bought']) && $idea['buy_from'] !== null
@@ -43,10 +44,16 @@ final class IdeaEditService
                     if ($delete && $recipient) {
                         $this->ideas->notifyDeleted($idea['buy_from'], $idea['nom']);
                     }
+                    if ($recipient && $recipient['mail']) {
+                        $mailId = (new MailOutbox($this->database))->enqueue('reservation', $recipient['mail'], [
+                            'name' => $delete ? $idea['nom'] : $fields['name'],
+                            'link' => $idea['partage'], 'deleted' => $delete,
+                        ]);
+                    }
                 }
                 $this->database->commit();
             }
-            return ['idea' => $idea, 'recipient' => $recipient];
+            return ['idea' => $idea, 'recipient' => $recipient, 'mailId' => $mailId];
         } catch (Throwable $error) {
             if ($writing && $this->database->inTransaction()) {
                 $this->database->rollBack();

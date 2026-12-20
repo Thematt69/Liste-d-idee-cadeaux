@@ -10,7 +10,7 @@
         <div class="container">
             <div class="row justify-content-center">
                 <div class="col-12 ideas-page-column ideas-page">
-                    <div class="ideas-page-heading">
+                    <?php if (isset($_SESSION['idea_result'])) { ?><div class="alert alert-success" role="status"><?php echo safe_output($_SESSION['idea_result']); unset($_SESSION['idea_result']); ?></div><?php } ?><div class="ideas-page-heading">
                         <p class="eyebrow">Vos idées, réunies</p>
                         <h1 class="mb-2"><?php echo safe_output($view['name']); ?></h1>
                         <p class="text-body-secondary mb-3">

@@ -60,7 +60,7 @@
                                 <form action="" method="post">
                                     <?php csrf_field(); ?>
                                     <?php if ($erreurNom) { ?>
-                                        <div class="alert alert-danger" role="alert" id="erreur-nom-liste">Saisissez un nom de liste valide et non vide.</div>
+                                        <div class="alert alert-danger" role="alert" id="erreur-nom-liste">Saisissez un nom de liste valide et non vide : 255 caractères maximum après encodage HTML (les accents et symboles peuvent occuper plusieurs caractères).</div>
                                     <?php } ?>
                                     <?php if ($erreurVisibilite) { ?>
                                         <div class="alert alert-danger" role="alert" id="erreur-visibilite">Choisissez une visibilité valide.</div>

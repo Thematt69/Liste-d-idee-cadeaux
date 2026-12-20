@@ -14,7 +14,7 @@ $alert = false;
 if (isset($_POST['Mail'])) {
     $mail = $_POST['Mail'];
     if (!\App\Http\RequestValidation::registration($_POST)) {
-        $alert = 'Informations invalides. Vérifiez les champs et votre acceptation des conditions.';
+        $alert = 'Informations invalides. Noms : 255 caractères maximum après encodage HTML (accents et symboles compris). Vérifiez les champs et votre acceptation des conditions.';
     } else {
         $service = new \App\Service\RegistrationService(
             $bdd,
