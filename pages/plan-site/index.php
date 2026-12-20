@@ -19,10 +19,10 @@ include('../../scripts/verif/index.php');
     <?php include('../../widgets/navbar/index.php'); ?>
 
     <main id="main-content" tabindex="-1">
-        <div class="container py-4">
+        <div class="container management-page static-page">
             <h1>Plan du site</h1>
 
-            <nav aria-label="Pages publiques">
+            <nav class="card management-panel card-body" aria-label="Pages publiques">
                 <h2>Pages publiques</h2>
                 <ul>
                     <li><a href="https://family.matthieudevilliers.fr/">Accueil</a></li>
@@ -37,7 +37,7 @@ include('../../scripts/verif/index.php');
             </nav>
 
             <?php if (isset($_SESSION['id_compte'])) { ?>
-                <nav aria-label="Pages de votre compte">
+                <nav class="card management-panel card-body" aria-label="Pages de votre compte">
                     <h2>Pages de votre compte</h2>
                     <ul>
                         <li><a href="https://family.matthieudevilliers.fr/pages/listes/">Mes listes</a></li>
@@ -49,7 +49,7 @@ include('../../scripts/verif/index.php');
                 </nav>
 
                 <?php if (is_administrator($_SESSION['fonction'] ?? null)) { ?>
-                    <nav aria-label="Pages d'administration">
+                    <nav class="card management-panel card-body" aria-label="Pages d'administration">
                         <h2>Administration</h2>
                         <ul>
                             <li><a href="https://family.matthieudevilliers.fr/pages/admin/">Panel d'administration</a></li>

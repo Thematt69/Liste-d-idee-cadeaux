@@ -14,6 +14,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="/images/favicon-cadeau.svg">
 
 <script>
     (() => {
@@ -24,8 +25,6 @@
         preference.addEventListener('change', applyTheme);
     })();
 </script>
-
-<link rel="icon" href="/images/logo.webp">
 
 <?php
 // Le ?v= change avec le fichier : le cache d'un an du .htaccess reste sans risque.

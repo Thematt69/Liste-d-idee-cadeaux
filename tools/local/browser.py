@@ -1,7 +1,6 @@
 """Black-box HTTPS + MariaDB integration on an ephemeral Compose project."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import base64
 import hashlib
 import json
 import re
@@ -16,8 +15,10 @@ from urllib.request import Request, urlopen
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.support.ui import Select, WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 
 ORIGIN = "https://localhost:8443"
 LIMITED = "/pages/idees/?liste=" + "1" * 32
@@ -43,6 +44,10 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
     driver = webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
     driver.set_page_load_timeout(15)
     driver.implicitly_wait(3)
+    def viewport(width, scale=1):
+        driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+            "width": width, "height": 1000, "deviceScaleFactor": scale, "mobile": False})
+        assert driver.execute_script("return innerWidth") == width
     def visit(path):
         driver.get(ORIGIN + path)
         assert urlsplit(driver.current_url).netloc == "localhost:8443"
@@ -77,22 +82,187 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         visit(LIMITED)
         csrf = driver.find_element(By.CSS_SELECTOR,'meta[name=csrf-token]').get_attribute("content")
         return cookie, csrf
+    def tab_to(selector):
+        target = driver.find_element(By.CSS_SELECTOR, selector)
+        driver.find_element(By.TAG_NAME, "body").send_keys(Keys.TAB)
+        for _ in range(60):
+            active = driver.switch_to.active_element
+            if active == target:
+                assert driver.execute_script("return getComputedStyle(arguments[0]).outlineStyle", active) != "none"
+                return active
+            active.send_keys(Keys.TAB)
+        raise AssertionError("Action inaccessible au clavier: " + selector)
+    def check_form_layout():
+        for width in (320, 390, 768, 1440):
+            viewport(width)
+            assert driver.execute_script("return document.documentElement.scrollWidth <= window.innerWidth"), width
+        for theme in ("light", "dark"):
+            driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {
+                "features": [{"name": "prefers-color-scheme", "value": theme}]})
+            WebDriverWait(driver, 5).until(lambda _: driver.execute_script(
+                "return document.documentElement.dataset.bsTheme") == theme)
+            ratios = driver.execute_script("""
+                const linear = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+                const lum = value => { const c = value.match(/[\\d.]+/g).slice(0, 3).map(Number).map(linear);
+                    return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+                const ratio = (a,b) => { const x=lum(a), y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
+                const background = el => {
+                    while (el) {
+                        const bg = getComputedStyle(el).backgroundColor;
+                        if (bg !== 'rgba(0, 0, 0, 0)') return bg;
+                        el = el.parentElement;
+                    }
+                    return 'rgb(255, 255, 255)';
+                };
+                return [...document.querySelectorAll('.management-panel .form-label, .management-panel input:not([type=hidden]):not([type=checkbox]):not(:disabled), .management-panel select:not(:disabled), .management-actions .btn:not(:disabled)')]
+                    .map(el => ratio(getComputedStyle(el).color, background(el)));
+            """)
+            assert ratios and min(ratios) >= 4.5, (theme, ratios)
+            checkbox_ratios = driver.execute_script("""
+                const linear = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+                const lum = value => { const c = value.match(/[\\d.]+/g).slice(0, 3).map(Number).map(linear);
+                    return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+                return [...document.querySelectorAll('.identity-page input[type=checkbox]:not(:disabled)')].map(el => {
+                    const style = getComputedStyle(el), bg = getComputedStyle(el.closest('.card')).backgroundColor;
+                    const color = el.checked ? style.backgroundColor : style.borderColor;
+                    const x = lum(color), y = lum(bg);
+                    return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+                });
+            """)
+            assert not checkbox_ratios or min(checkbox_ratios) >= 3, (theme, checkbox_ratios)
+        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": []})
+        viewport(1440)
+    def check_identity_layout():
+        check_form_layout()
+        for theme in ("light", "dark"):
+            driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {
+                "features": [{"name": "prefers-color-scheme", "value": theme}]})
+            WebDriverWait(driver, 5).until(lambda _: driver.execute_script(
+                "return document.documentElement.dataset.bsTheme") == theme)
+            ratios = driver.execute_script("""
+                const linear = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+                const lum = value => { const c = value.match(/[\\d.]+/g).slice(0, 3).map(Number).map(linear);
+                    return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+                const ratio = (a,b) => { const x=lum(a), y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
+                const background = el => {
+                    while (el) {
+                        const bg = getComputedStyle(el).backgroundColor;
+                        if (bg !== 'rgba(0, 0, 0, 0)') return bg;
+                        el = el.parentElement;
+                    }
+                    return 'rgb(255, 255, 255)';
+                };
+                return [...document.querySelectorAll('.identity-page h1, .identity-page h2, .identity-page p, .identity-page a, .identity-page .form-hint, .identity-page .field-error, .identity-page .form-check-label, .identity-page .alert, .identity-page th, .identity-page td')]
+                    .map(el => ratio(getComputedStyle(el).color, background(el)));
+            """)
+            assert ratios and min(ratios) >= 4.5, (theme, ratios)
+        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": []})
+    def check_remaining_layout(selector):
+        for width in (320, 390, 768, 1440):
+            viewport(width)
+            assert driver.execute_script("return document.documentElement.scrollWidth <= window.innerWidth"), (selector, width)
+        for theme in ("light", "dark"):
+            driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {
+                "features": [{"name": "prefers-color-scheme", "value": theme}]})
+            WebDriverWait(driver, 5).until(lambda _: driver.execute_script(
+                "return document.documentElement.dataset.bsTheme") == theme)
+            ratios = driver.execute_script("""
+                const root = document.querySelector(arguments[0]);
+                const linear = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+                const lum = value => { const c = value.match(/[\\d.]+/g).slice(0, 3).map(Number).map(linear);
+                    return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+                const background = el => {
+                    while (el) {
+                        const bg = getComputedStyle(el).backgroundColor;
+                        if (bg !== 'rgba(0, 0, 0, 0)') return bg;
+                        el = el.parentElement;
+                    }
+                    return 'rgb(255, 255, 255)';
+                };
+                return [...root.querySelectorAll('h1,h2,h3,p,a,label,input:not([type=hidden]),textarea,select,button,strong,small,th,td')]
+                    .filter(el => el.getClientRects().length && !el.disabled)
+                    .map(el => {
+                        const fg=getComputedStyle(el).color, bg=background(el), x=lum(fg), y=lum(bg);
+                        return {tag: el.tagName, id: el.id, ratio: (Math.max(x,y)+.05)/(Math.min(x,y)+.05), fg, bg};
+                    });
+            """, selector)
+            assert ratios and all(item["ratio"] >= 4.5 for item in ratios), (
+                selector, theme, [item for item in ratios if item["ratio"] < 4.5])
+        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": []})
+        viewport(1440)
+    def check_dialog_layout(dialog):
+        for width in (320, 390, 768, 1440):
+            viewport(width)
+            assert driver.execute_script("""
+                const r = arguments[0].getBoundingClientRect();
+                return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+            """, dialog), width
+        for theme in ("light", "dark"):
+            driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {
+                "features": [{"name": "prefers-color-scheme", "value": theme}]})
+            WebDriverWait(driver, 5).until(lambda _: driver.execute_script(
+                "return document.documentElement.dataset.bsTheme") == theme)
+            ratios = driver.execute_script("""
+                const linear = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+                const lum = value => { const c = value.match(/[\\d.]+/g).slice(0, 3).map(Number).map(linear);
+                    return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+                const ratio = (a,b) => { const x=lum(a), y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
+                const dialog = arguments[0], background = getComputedStyle(dialog).backgroundColor;
+                return [...dialog.querySelectorAll('h2, p, button')].map(el => {
+                    const style = getComputedStyle(el);
+                    return ratio(style.color, style.backgroundColor === 'rgba(0, 0, 0, 0)' ? background : style.backgroundColor);
+                });
+            """, dialog)
+            assert min(ratios) >= 4.5, (theme, ratios)
+        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": []})
+        viewport(1440)
     def check_list_layout():
         main = driver.find_element(By.ID, "main-content")
-        cards = main.find_elements(By.CSS_SELECTOR, ".card .list-card-link")
-        assert [card.text for card in cards] == ["Liste limite", "Liste prive", "Liste public"]
+        cards = main.find_elements(By.CSS_SELECTOR, ".list-card .list-card-link")
+        assert [card.text.splitlines()[0] for card in cards] == ["Liste limite", "Liste prive", "Liste public"]
         assert [card.get_attribute("href") for card in cards] == [
             ORIGIN + "/pages/idees/?liste=" + digit * 32 for digit in "132"]
         assert [link.get_attribute("href") for link in main.find_elements(By.CSS_SELECTOR, ".btn")] == [
             ORIGIN + "/pages/modif-listes/?type=" + kind for kind in ("solo", "duo")]
-        for width in (390, 1440):
-            driver.set_window_size(width, 1000)
+        driver.find_element(By.TAG_NAME, "body").send_keys(Keys.TAB)
+        assert driver.switch_to.active_element.get_attribute("href").endswith("#main-content")
+        ratios = driver.execute_script("""
+            const rgb = value => value.match(/[\\d.]+/g).slice(0, 3).map(Number).map(v => {
+              v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+            });
+            const lum = c => { const v = rgb(c); return .2126*v[0] + .7152*v[1] + .0722*v[2]; };
+            const ratio = (a,b) => { const x=lum(a), y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
+            const card = document.querySelector('.list-card-link');
+            const style = getComputedStyle(card), parent = getComputedStyle(card.closest('.list-card'));
+            const nav = getComputedStyle(document.querySelector('.site-navbar'));
+            return [ratio(style.color, parent.backgroundColor), ratio(nav.color, nav.backgroundColor)];
+        """)
+        assert min(ratios) >= 4.5, ratios
+        assert driver.execute_script("return getComputedStyle(document.querySelector('.list-card')).borderWidth") == "2px"
+        for width in (320, 390, 768, 1440):
+            viewport(width)
             driver.execute_async_script("document.fonts.ready.then(arguments[0])")
-            boxes = [card.find_element(By.XPATH, "./ancestor::li").rect for card in cards]
-            axis = "x" if width == 390 else "y"
+            boxes = [card.find_element(By.XPATH, "./ancestor::article").rect for card in cards]
+            axis = "x" if width <= 390 else "y"
             assert len({box[axis] for box in boxes}) == 1
             assert len({box["y" if axis == "x" else "x"] for box in boxes}) == len(cards)
             print(f"Mes listes {width}px: " + hashlib.sha256(main.screenshot_as_png).hexdigest(), flush=True)
+        # Equivalent reflow of a 1280px display at 200% and 400%, not native OS zoom.
+        for scale in (2, 4):
+            viewport(1280 // scale, scale)
+            assert driver.execute_script("return document.documentElement.scrollWidth <= innerWidth")
+            assert all(card.is_displayed() for card in cards)
+        folder = Path("/tmp/phase56-screen")
+        folder.mkdir(exist_ok=True)
+        for theme, width in (("dark", 320), ("light", 1440)):
+            viewport(width)
+            driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {
+                "features": [{"name": "prefers-color-scheme", "value": theme}]})
+            WebDriverWait(driver, 5).until(lambda _: driver.execute_script(
+                "return document.documentElement.dataset.bsTheme") == theme)
+            driver.execute_script("document.activeElement.blur(); window.scrollTo(0,0)")
+            assert driver.save_screenshot(str(folder / (theme + ".png")))
+        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": []})
 
     try:
         if identity_layout:
@@ -105,7 +275,7 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
                 driver.delete_all_cookies()
                 visit(path)
                 for width in (390, 1440):
-                    driver.set_window_size(width, 1000)
+                    viewport(width)
                     driver.execute_async_script("document.fonts.ready.then(arguments[0])")
                     capture = driver.find_element(By.ID, "main-content").screenshot_as_png
                     print(f"identity-layout {state} {width}px: " + hashlib.sha256(capture).hexdigest(), flush=True)
@@ -118,7 +288,7 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
                 "row.cells[1].textContent = '127.0.0.1';})"
             )
             for width in (390, 1440):
-                driver.set_window_size(width, 1000)
+                viewport(width)
                 driver.execute_async_script("document.fonts.ready.then(arguments[0])")
                 capture = driver.find_element(By.ID, "main-content").screenshot_as_png
                 print(f"identity-layout compte {width}px: " + hashlib.sha256(capture).hexdigest(), flush=True)
@@ -135,28 +305,158 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
                 for path in paths:
                     visit(path)
                     for width in (390, 1440):
-                        driver.set_window_size(width, 1000)
+                        viewport(width)
                         driver.execute_async_script("document.fonts.ready.then(arguments[0])")
                         capture = driver.find_element(By.ID, "main-content").screenshot_as_png
                         print(f"edit-layout {role} {path.split('?')[0]} {path.split('?')[1].split('=')[0]}"
                               f" {width}px: " + hashlib.sha256(capture).hexdigest(), flush=True)
             return
+        driver.delete_all_cookies()
+        for path, title in (
+            ("/pages/plan-site/", "Plan du site"),
+            ("/pages/accessibilite/", "Déclaration d’accessibilité"),
+            ("/pages/cgu/", "Conditions générales d'utilisation"),
+            ("/pages/mentions-legales/", "Mentions légales"),
+            ("/pages/erreur/401.php", "Erreur 401"),
+            ("/pages/erreur/403.php", "Erreur 403"),
+            ("/pages/erreur/404.php", "Erreur 404"),
+        ):
+            visit(path)
+            assert driver.find_element(By.CSS_SELECTOR, "main h1").text == title
+            check_remaining_layout("main")
+        visit("/pages/erreur/404.php")
+        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {
+            "features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
+        assert not driver.find_element(By.CSS_SELECTOR, ".error-video").is_displayed()
+        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": []})
+        viewport(320)
+        trigger = tab_to(".navbar-toggler")
+        trigger.send_keys(Keys.ENTER)
+        menu = driver.find_element(By.ID, "navbarSupportedContent")
+        WebDriverWait(driver, 5).until(lambda _: "show" in menu.get_attribute("class").split())
+        tab_to_menu = menu.find_element(By.CSS_SELECTOR, ".btn-close")
+        tab_to_menu.send_keys(Keys.TAB)
+        assert driver.switch_to.active_element in menu.find_elements(By.CSS_SELECTOR, "a")
+        driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+        WebDriverWait(driver, 5).until(lambda _: driver.switch_to.active_element == trigger)
+        viewport(1440)
+        visit("/pages/accessibilite/")
+        assert "partiellement conforme" in body() and "73%" in body()
+        visit("/pages/plan-site/")
+        assert not driver.find_elements(By.CSS_SELECTOR, "nav[aria-label='Pages de votre compte']")
+        tab_to("main nav a")
+
+        driver.delete_all_cookies()
+        visit("/pages/connexion/")
+        check_identity_layout()
+        assert field("Mail").get_attribute("autocomplete") == "username"
+        assert field("MDP").get_attribute("autocomplete") == "current-password"
+        tab_to("input[name='Mail']")
+        field("Mail").send_keys("owner@example.invalid")
+        field("MDP").send_keys("wrong-password")
+        submit(field("MDP"))
+        assert "incorrect" in body()
+        assert field("Mail").get_attribute("value") == "owner@example.invalid"
+        assert not field("MDP").get_attribute("value")
+        assert driver.switch_to.active_element.get_attribute("id") == "erreur-connexion"
+        assert field("Mail").get_attribute("aria-describedby") == "erreur-connexion"
+        check_identity_layout()
+
+        visit("/pages/inscription/")
+        check_identity_layout()
+        assert field("Prénom").get_attribute("autocomplete") == "given-name"
+        assert field("Nom").get_attribute("autocomplete") == "family-name"
+        assert field("Mail").get_attribute("autocomplete") == "email"
+        assert field("MDP").get_attribute("autocomplete") == "new-password"
+        field("Prénom").send_keys("A &amp; <B>")
+        field("Nom").send_keys("Compte")
+        field("Mail").send_keys("owner@example.invalid")
+        field("MDP").send_keys("fixture-password")
+        field("CGU").click()
+        submit(field("MDP"))
+        assert field("Prénom").get_attribute("value") == "A &amp; <B>"
+        assert field("CGU").is_selected() and not field("MDP").get_attribute("value")
+        assert field("Mail").get_attribute("aria-invalid") == "true"
+        assert field("Mail").get_attribute("aria-describedby") == "ErreurMail"
+        assert "déjà utilisée" in driver.find_element(By.ID, "ErreurMail").text
+        assert driver.switch_to.active_element.get_attribute("id") == "erreur-inscription"
+        check_identity_layout()
+
+        for role in ("owner", "moderator", "reader"):
+            login(role)
+            visit("/pages/compte/")
+            check_identity_layout()
+            assert "Historique de connexion" in body()
+            assert field("MDP").get_attribute("autocomplete") == "current-password"
+            assert field("NewMDP").get_attribute("autocomplete") == "new-password"
+            tab_to("input[name='Prénom']")
+        print("OK identity forms: responsive, light/dark contrast, keyboard, autocomplete and roles", flush=True)
+
         # Compare these fixture captures before/after a read-page extraction.
         driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument",
             {"source":"window.print=()=>{document.documentElement.dataset.printed='yes'}"})
-        for role in ("owner", "reader"):
+        for role in ("owner", "moderator", "reader"):
             login(role)
             for page, selector in (("idees", "main"), ("print-liste", ".container")):
                 visit(LIMITED.replace("/idees/", "/" + page + "/"))
                 assert "Cerf-volant" in body()
-                assert ("Réservé par Reader" in body()) == (role == "reader")
+                if page == "idees":
+                    assert ("Réservé par vous" in body()) == (role == "reader")
+                    assert ("Réservé par Reader" in body()) == (role == "moderator")
+                    assert bool(driver.find_elements(By.CSS_SELECTOR, ".idea-card a[href*='modif-idees']")) == (role != "reader")
+                    assert bool(driver.find_elements(By.CSS_SELECTOR, ".idea-card form")) == (role == "reader")
+                else:
+                    assert ("Réservé par Reader" in body()) == (role != "owner")
                 if page == "print-liste":
                     assert driver.execute_script("return document.documentElement.dataset.printed") == "yes"
-                for width in (390, 1440):
-                    driver.set_window_size(width, 1000)
+                    assert driver.find_element(By.TAG_NAME, "h1").text == "Liste limite"
+                for width in (320, 390, 768, 1440):
+                    viewport(width)
                     driver.execute_async_script("document.fonts.ready.then(arguments[0])")
+                    if page == "idees":
+                        assert driver.execute_script("return document.documentElement.scrollWidth <= window.innerWidth")
+                        ratios = driver.execute_script("""
+                            const linear = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+                            const lum = value => { const c = value.match(/[\\d.]+/g).slice(0, 3).map(Number).map(linear);
+                                return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+                            const ratio = (a,b) => { const x=lum(a), y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
+                            return [...document.querySelectorAll('.idea-card')].map(card => {
+                                const style = getComputedStyle(card);
+                                return ratio(style.color, style.backgroundColor);
+                            });
+                        """)
+                        assert ratios and min(ratios) >= 4.5, ratios
                     capture = driver.find_element(By.CSS_SELECTOR, selector).screenshot_as_png
                     print(f"{page} {role} {width}px: " + hashlib.sha256(capture).hexdigest(), flush=True)
+                if page == "idees":
+                    for theme in ("light", "dark"):
+                        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {
+                            "features": [{"name": "prefers-color-scheme", "value": theme}]})
+                        WebDriverWait(driver, 5).until(lambda _: driver.execute_script(
+                            "return document.documentElement.dataset.bsTheme") == theme)
+                        ratios = driver.execute_script("""
+                            const linear = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+                            const lum = value => { const c = value.match(/[\\d.]+/g).slice(0, 3).map(Number).map(linear);
+                                return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+                            const ratio = (a,b) => { const x=lum(a), y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
+                            const pairs = [...document.querySelectorAll('.idea-card h2, .idea-card .idea-status, .idea-actions .btn:not(:disabled)')];
+                            return pairs.map(el => {
+                                const style = getComputedStyle(el), card = getComputedStyle(el.closest('.idea-card'));
+                                const bg = style.backgroundColor === 'rgba(0, 0, 0, 0)' ? card.backgroundColor : style.backgroundColor;
+                                return ratio(style.color, bg);
+                            });
+                        """)
+                        assert ratios and min(ratios) >= 4.5, (role, theme, ratios)
+                    driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": []})
+            if role == "reader":
+                visit(LIMITED)
+                reserve = tab_to(".idea-card button[aria-label^='Réserver']")
+                reserve.send_keys(Keys.ENTER)
+                WebDriverWait(driver, 10).until(lambda _: len(driver.find_elements(By.CSS_SELECTOR, ".idea-card button[aria-label^='Annuler']")) == 2)
+                cancel = tab_to(".idea-card button[aria-label*='Puzzle']")
+                cancel.send_keys(Keys.ENTER)
+                WebDriverWait(driver, 10).until(lambda _: len(driver.find_elements(By.CSS_SELECTOR, ".idea-card button[aria-label^='Annuler']")) == 1)
+                assert driver.find_element(By.CSS_SELECTOR, ".idea-card button[aria-label*='Puzzle']").text == "Réserver"
         if layout_only:
             return
         login("owner")
@@ -186,11 +486,31 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
                 raise AssertionError("Internal path accessible: " + path)
             except HTTPError as error:
                 assert error.code == expected, (path, error.code, expected)
-        notif = driver.find_element(By.CSS_SELECTOR, ".notif-close-btn")
-        notif.click()
+        check_remaining_layout(".notification")
+        assert driver.execute_script("""
+            const notes = document.querySelector(".notification-container").getBoundingClientRect();
+            return notes.bottom <= document.querySelector(".site-footer").getBoundingClientRect().top + 1;
+        """)
+        notif = tab_to(".notif-close-btn")
+        driver.execute_script("window.fetch = () => Promise.reject(new Error('fixture network failure'))")
+        notif.send_keys(Keys.ENTER)
+        WebDriverWait(driver, 5).until(lambda _: driver.find_element(By.CSS_SELECTOR, ".notification-error").is_displayed())
+        assert notif.is_displayed() and notif.is_enabled()
+        check_remaining_layout(".notification")
+        driver.refresh()
+        notif = tab_to(".notif-close-btn")
+        driver.execute_script("document.querySelector('meta[name=csrf-token]').remove()")
+        notif.send_keys(Keys.ENTER)
+        assert driver.find_element(By.CSS_SELECTOR, ".notification-error").is_displayed()
+        assert notif.is_displayed()
+        driver.refresh()
+        notif = tab_to(".notif-close-btn")
+        notif.send_keys(Keys.ENTER)
         WebDriverWait(driver,5).until(lambda _: not notif.is_displayed())
+        assert driver.switch_to.active_element.get_attribute("id") == "main-content"
         driver.refresh()
         assert "Notification fictive" not in body()
+        assert not driver.find_elements(By.CSS_SELECTOR, ".notification")
         visit(LIMITED)
         assert "Cerf-volant" in body() and "Réservé par" not in body()
         visit(LIMITED.replace("/idees/", "/print-liste/"))
@@ -224,15 +544,22 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
             result = list(pool.map(reserve, actors))
         assert sorted(result) == [200,409], "Expected exactly one reservation"
         driver.refresh()
-        assert "Réservé par "+("Reader" if result[0]==200 else "Second") in body()
+        puzzle = driver.find_element(By.XPATH, "//article[contains(@class, 'idea-card')][h2='Puzzle']")
+        assert ("Réservé par Reader" if result[0] == 200 else "Réservé par vous") in puzzle.text
         print("OK public/private/limited lists, concurrent reservation on MariaDB", flush=True)
 
         old_session = login("visitor")
         driver.delete_all_cookies()
         visit("/pages/reset-password/")
+        check_identity_layout()
+        assert field("Mail").get_attribute("autocomplete") == "email"
+        tab_to("input[name='Mail']")
         field("Mail").send_keys("visitor@example.invalid")
         submit(field("Mail"))
         assert not mail("messages")["messages"]
+        assert field("Mail").get_attribute("value") == "visitor@example.invalid"
+        assert driver.switch_to.active_element.get_attribute("id") == "erreur-recuperation"
+        check_identity_layout()
         field("Mail").clear()
         field("Mail").send_keys("visitor@example.invalid")
         field("g-recaptcha-response").click()
@@ -245,6 +572,8 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         link = re.search(r'https://localhost:8443(/pages/reset-password/\?reset=[0-9a-f]{64})', message["HTML"])
         assert link
         visit(link[1])
+        check_identity_layout()
+        assert field("MDP").get_attribute("autocomplete") == "new-password"
         new_password = secrets.token_hex(18)
         field("Mail").send_keys("visitor@example.invalid")
         field("MDP").send_keys(new_password)
@@ -252,6 +581,8 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         assert "bien été modifié" in body()
         visit(link[1])
         assert not field("MDP").is_enabled()
+        assert "Demander un nouveau lien" in body()
+        check_identity_layout()
         driver.add_cookie({"name":"PHPSESSID","value":old_session,"path":"/","secure":True})
         visit("/pages/listes/")
         assert urlsplit(driver.current_url).path == "/pages/connexion/"
@@ -276,6 +607,12 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         assert not cancelled.get("Cc") and not cancelled.get("Bcc")
         login("admin")
         visit("/pages/admin/")
+        check_form_layout()
+        check_remaining_layout("main")
+        tab_to("select[name='Comptes[]']")
+        field("Comptes[]").send_keys(Keys.ARROW_DOWN)
+        assert any(option.is_selected() and option.get_attribute("value") != "tous"
+                   for option in Select(field("Comptes[]")).options)
         field("Titre").send_keys("Test administratif")
         field("Message").send_keys("Message de verification")
         recipients = Select(field("Comptes[]"))
@@ -309,7 +646,13 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         field("MDP").send_keys("wrong-password")
         submit(field("MDP"))
         assert "Mot de passe incorrect" in body()
-        assert field("Prénom").get_attribute("value") == "Nouveau"
+        assert field("Prénom").get_attribute("value") == "Modifie"
+        assert field("MDP").get_attribute("aria-invalid") == "true"
+        assert "ErreurMDP" in field("MDP").get_attribute("aria-describedby")
+        assert "mot de passe actuel" in driver.find_element(By.ID, "ErreurMDP").text
+        assert not field("MDP").get_attribute("value")
+        assert driver.switch_to.active_element.get_attribute("id") == "erreur-compte"
+        check_identity_layout()
         field("Prénom").clear()
         field("Prénom").send_keys("Modifie")
         field("Mail").clear()
@@ -320,6 +663,7 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         submit(field("MDP"))
         assert "Vos informations ont bien été modifiées." in body()
         assert field("Prénom").get_attribute("value") == "Modifie"
+        check_identity_layout()
         login("modified", changed_password)
         print("OK profile password check, update and new login on MariaDB", flush=True)
 
@@ -337,15 +681,13 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         submit(field("Nom"))
         visit("/pages/modif-listes/?" + list_query)
         field("share_email").send_keys("reader@example.invalid")
-        driver.execute_script("window.licTestSubmitting = true")
-        field("share").click()
-        WebDriverWait(driver, 10).until(lambda _: driver.execute_script(
-            "return !window.licTestSubmitting && document.readyState === 'complete'"))
+        submit(field("share_email"))
         assert "L'utilisateur a bien été ajouté." in body()
         login("reader")
         visit("/pages/idees/?" + list_query)
         assert "Liste de verification" in body()
         print("OK list creation, visibility transition and reader sharing on MariaDB", flush=True)
+
     finally:
         driver.quit()
 

@@ -18,8 +18,8 @@ include('../../scripts/verif/index.php');
 
     <?php include('../../widgets/navbar/index.php'); ?>
 
-    <main id="main-content" class="container py-4" tabindex="-1">
-        <h1 class="text-center">Conditions générales d'utilisation</h1>
+    <main id="main-content" class="container management-page static-page" tabindex="-1">
+        <h1>Conditions générales d'utilisation</h1>
 
         <p>
             Les présentes conditions définissent les règles d'utilisation du site Listes d'idées cadeau.

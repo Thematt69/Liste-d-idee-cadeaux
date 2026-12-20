@@ -8,7 +8,7 @@
     <?php include(__DIR__ . '/../../widgets/import/index.php'); ?>
 </head>
 
-<body onload="window.print()">
+<body class="print-list" onload="window.print()">
 
     <?php if ($view === null) { ?>
         <div class="container">
@@ -27,17 +27,21 @@
         <div class="container">
             <div class="row justify-content-center">
                 <div class="col-12">
-                    <br>
+                    <header class="print-heading">
+                        <h1><?php echo safe_output($view['name']); ?></h1>
+                        <p>Liste d'idées cadeau</p>
+                    </header>
                     <div class="card bg-body">
                         <div class="card-body text-center">
                             <div class="table-responsive">
                                 <table class="table text-center align-middle">
+                                    <caption class="visually-hidden">Idées de la liste <?php echo safe_output($view['name']); ?></caption>
                                     <thead>
                                         <tr>
-                                            <th>Nom</th>
-                                            <th style="max-width: 30rem;">Commentaire</th>
-                                            <th style="min-width: 8rem;">Prix</th>
-                                            <th>Infos</th>
+                                            <th scope="col">Nom</th>
+                                            <th scope="col">Commentaire</th>
+                                            <th scope="col">Prix</th>
+                                            <th scope="col">Infos</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -52,13 +56,13 @@
                                                     else echo safe_output($donnees['nom']);
                                                     ?>
                                                 </td>
-                                                <td style=" max-width: 40rem">
+                                                <td>
                                                     <?php
                                                     if ($donnees['commentaire'] == null) echo ('//');
                                                     else echo safe_output($donnees['commentaire']);
                                                     ?>
                                                 </td>
-                                                <td style="min-width: 8rem;">
+                                                <td>
                                                     <?php
                                                     if ($donnees['price'] == null) echo ('//');
                                                     else echo safe_output($donnees['price']);

@@ -14,8 +14,7 @@ $notifications = $notificationRepository->unreadForAccount($_SESSION['id_compte'
 
 // Ne créer le conteneur que s'il y a des notifications
 if (count($notifications) > 0) {
-    // Conteneur pour les toasts (position fixe en bas à droite)
-    echo '<div class="toast-container position-fixed bottom-0 end-0 p-5">';
+    echo '<section class="toast-container notification-container" aria-label="Notifications non lues">';
 
     foreach ($notifications as $notification) {
         $datetime = new DateTime($notification["created_to"]);
@@ -24,21 +23,22 @@ if (count($notifications) > 0) {
         $notifMessage = safe_output($notification["message"]);
         $notifDate = $datetime->format("d/m/Y H:i");
 ?>
-        <div class="toast show" role="alert" aria-live="assertive" aria-atomic="true" id="toast-<?php echo $notifId; ?>" data-notif-id="<?php echo $notifId; ?>">
-            <div class="toast-header bg-info-subtle text-info-emphasis">
-                <i class="bi bi-bell me-3"></i>
+        <div class="toast show notification" role="status" aria-live="polite" aria-atomic="true" id="toast-<?php echo $notifId; ?>" data-notif-id="<?php echo $notifId; ?>">
+            <div class="toast-header">
+                <i class="bi bi-bell" aria-hidden="true"></i>
                 <strong class="me-auto"><?php echo $notifTitre; ?></strong>
                 <small><?php echo $notifDate; ?></small>
-                <button type="button" class="btn-close ms-3 notif-close-btn" aria-label="Fermer"></button>
             </div>
             <div class="toast-body">
-                <?php echo $notifMessage; ?>
+                <p><?php echo $notifMessage; ?></p>
+                <p class="notification-error" role="alert" hidden>Impossible de confirmer la lecture. Réessayez ou rechargez la page.</p>
+                <button type="button" class="btn btn-outline-primary notif-close-btn" aria-label="Marquer comme lue : <?php echo $notifTitre; ?>">Marquer comme lue</button>
             </div>
         </div>
 <?php
     }
 
-    echo '</div>';
+    echo '</section>';
 }
 
 ?>

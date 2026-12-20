@@ -324,10 +324,10 @@ def run_checks():
                               ([amy, bob, cam], name + " et 2 autres")):
             result = case(lists, owners=owners)
             main = result["main"]
-            assert result["status"] == 200 and main.count('class="card h-100"') == 1
+            assert result["status"] == 200 and main.count('class="list-card"') == 1
             assert 'href="https://family.matthieudevilliers.fr/pages/idees/?liste=a%20%2F%26%3F"' in main
             assert ">Idée &amp; &lt;Test&gt;</span>" in main
-            assert re.search(r'<small class="d-block text-body-secondary">de\s*' + re.escape(label) + r'\s*</small>', main)
+            assert re.search(r'<small class="list-card-owners">de\s*' + re.escape(label) + r'\s*</small>', main)
 
         page = "pages/connexion"
         profile = case("pages/compte")

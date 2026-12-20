@@ -209,10 +209,11 @@ class TestPDO extends PDO {
             $this->fault('update_profile'); return array();
         }
         if (str_starts_with($q, 'SELECT lic_autorisation.type as droit')) {
-            foreach (array('lic_liste.deleted_to IS NULL', 'lic_compte.deleted_to IS NULL', 'FOR UPDATE',
+            foreach (array('lic_liste.deleted_to IS NULL', 'lic_compte.deleted_to IS NULL',
                 'lic_autorisation.type IN ("proprietaire", "moderateur")') as $guard) {
                 if (!str_contains($q, $guard)) { throw new LogicException('idea_guard'); }
             }
+            if ($this->inTransaction() && !str_contains($q, 'FOR UPDATE')) { throw new LogicException('idea_lock'); }
             $editing = str_contains($q, 'lic_idee.id = ?');
             foreach ($this->data['lists'] as $list) {
                 $idea = $this->data['reservations'][$p[1]] ?? null;

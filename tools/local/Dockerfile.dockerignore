@@ -65,6 +65,7 @@
 !js/bootstrap.min.js.map
 !js/jquery.min.js
 !js/notifications.js
+!js/management-confirm.js
 !pages/accessibilite/index.php
 !pages/admin/index.php
 !pages/cgu/index.php
@@ -98,6 +99,7 @@
 !tools/tests/web_regressions.py
 !widgets/footer/index.php
 !widgets/import/index.php
+!widgets/management-confirm/index.php
 !widgets/navbar/index.php
 !widgets/notif-toast/index.php
 !tools/local/*.php
