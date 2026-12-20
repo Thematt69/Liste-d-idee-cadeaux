@@ -14,6 +14,16 @@ $erreurVisibilite = false;
 $erreurCoproprietaire = false;
 $erreurPartage = false;
 $erreurRole = false;
+$erreurQuota = false;
+// Quota consumed before any target email lookup, including invalid attempts.
+$rechercheCompte = !isset($_POST['cancel']) && !isset($_POST['delete'])
+    && (isset($_POST['share']) || (isset($_POST['Nom']) && !isset($_GET['liste'])
+        && (isset($_POST['Co-propriétaire']) || ($_GET['type'] ?? '') === 'duo')));
+if ($rechercheCompte && !(new \App\Security\AttemptLimiter($bdd))->allowSharing($accountId, connection_address($_SERVER['REMOTE_ADDR'] ?? null))) {
+    $erreurQuota = true;
+    $alert = 'Trop de demandes de partage. Réessayez dans 15 minutes.';
+    header('Retry-After: 900');
+}
 
 if (!\App\Http\RequestValidation::listForm($_GET, $_POST)) {
     $sansNom = $_POST;
@@ -93,13 +103,16 @@ if (isset($_POST['cancel'])) {
 
     $erreurVisibilite = !\App\Support\Validation::visibility($_POST['Partage'] ?? null);
     $erreurCoproprietaire = !\App\Http\RequestValidation::listCreation($_GET, $_POST) && !$erreurVisibilite;
-    if (!$erreurNom && !$erreurVisibilite && !$erreurCoproprietaire) {
+    if (!$erreurNom && !$erreurVisibilite && !$erreurCoproprietaire && !$erreurQuota) {
         $coProprietaire = $_POST['Co-propriétaire'] ?? null;
         $service = new \App\Service\ListCreationService($bdd, $listes);
         $rand = $service->create($_POST['Nom'], $_POST['Partage'], $accountId, $coProprietaire);
 
-        header('Location: https://family.matthieudevilliers.fr/pages/idees/?liste=' . $rand);
-        exit();
+        if ($rand !== false) {
+            header('Location: https://family.matthieudevilliers.fr/pages/idees/?liste=' . $rand);
+            exit();
+        }
+        $erreurCoproprietaire = true;
     }
 } elseif (isset($_POST['share']) || isset($_POST['share_delete']) || isset($_POST['new_droit_auth_id'])) {
     if (!\App\Http\RequestValidation::listSharing($_POST)) {
@@ -108,7 +121,7 @@ if (isset($_POST['cancel'])) {
         $alert = $erreurPartage ? 'Saisissez une adresse e-mail valide.' : 'Choisissez un droit valide.';
     }
 
-    if (!$erreurPartage && !$erreurRole) {
+    if (!$erreurPartage && !$erreurRole && !$erreurQuota) {
         $action = isset($_POST['share']) ? 'add' : (isset($_POST['share_delete']) ? 'remove' : 'role');
         $value = $action === 'add' ? $_POST['share_email']
             : ($action === 'remove' ? $_POST['share_delete'] : $_POST['new_droit_auth_id']);
@@ -136,11 +149,12 @@ if (isset($_POST['cancel'])) {
 $controller = new \App\Controller\ListFormController($listes);
 $form = $controller->prepare($_GET['liste'] ?? null, isset($_GET['type']) && $_GET['type'] == 'duo', $accountId);
 $donnees = $form['data'];
-if (($erreurNom || $erreurVisibilite || $erreurCoproprietaire) && $form['canEdit']) {
+if (($erreurNom || $erreurVisibilite || $erreurCoproprietaire || $erreurQuota) && isset($_POST['Nom']) && $form['canEdit']) {
     http_response_code(400);
     $donnees['nom'] = htmlentities($_POST['Nom']);
     $donnees['partage'] = $erreurVisibilite ? '' : $_POST['Partage'];
 }
 if ($erreurPartage || $erreurRole) http_response_code(400);
+if ($erreurQuota) http_response_code(429);
 
 require __DIR__ . '/../../templates/modif-listes/index.php';

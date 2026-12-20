@@ -17,7 +17,6 @@ final class ListFormController
             ? ['droit' => null, 'id' => '', 'partage' => 'prive', 'nom' => '']
             : $this->lists->findEditable($link, $accountId);
         $canEdit = $link === null || ($data && ListPermissions::isOwner($data['droit']));
-        $candidates = $canEdit && $duo ? $this->lists->coOwnerCandidates($accountId) : [];
         $showRights = $data && ListPermissions::isOwner($data['droit']) && $data['partage'] != 'prive';
         $rights = $showRights ? $this->lists->listRights($data['id']) : [];
         foreach ($rights as &$right) {
@@ -32,7 +31,6 @@ final class ListFormController
             'data' => $data,
             'canEdit' => $canEdit,
             'showRights' => $showRights,
-            'candidates' => $candidates,
             'rights' => $rights,
         ];
     }

@@ -15,7 +15,7 @@
                     <?php
                     $erreurPrenom = $alert && !\App\Support\Validation::text($_POST['Prénom'] ?? null);
                     $erreurNom = $alert && !\App\Support\Validation::text($_POST['Nom'] ?? null);
-                    $erreurMail = $alert && (!\App\Support\Validation::email($_POST['Mail'] ?? null) || $alert === "L'adresse mail est déjà utilisée !");
+                    $erreurMail = $alert && (!\App\Support\Validation::email($_POST['Mail'] ?? null) || str_starts_with($alert, 'Création indisponible'));
                     $erreurMotDePasse = $alert && !\App\Support\Validation::newPassword($_POST['MDP'] ?? null);
                     $erreurCgu = $alert && ($_POST['CGU'] ?? null) !== 'on';
                     ?>
@@ -42,7 +42,7 @@
                                     <div>
                                         <label for="LabelMail" class="form-label">Adresse e-mail (obligatoire)</label>
                                         <input name="Mail" type="email" class="form-control" id="LabelMail" autocomplete="email" value="<?php echo htmlspecialchars(is_string($_POST['Mail'] ?? null) ? $_POST['Mail'] : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>" required <?php if ($erreurMail) echo 'aria-invalid="true" aria-describedby="ErreurMail"'; ?>>
-                                        <?php if ($erreurMail) { ?><div id="ErreurMail" class="field-error"><?php echo $alert === "L'adresse mail est déjà utilisée !" ? "Cette adresse est déjà utilisée." : "Indiquez une adresse e-mail valide."; ?></div><?php } ?>
+                                        <?php if ($erreurMail) { ?><div id="ErreurMail" class="field-error"><?php echo str_starts_with($alert, 'Création indisponible') ? "Création indisponible avec ces informations." : "Indiquez une adresse e-mail valide."; ?></div><?php } ?>
                                     </div>
                                     <div>
                                         <label for="LabelMDP" class="form-label">Mot de passe (obligatoire)</label>

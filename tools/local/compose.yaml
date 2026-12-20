@@ -26,6 +26,7 @@ services:
       - ../migrations/001_password_reset_tokens.sql:/docker-entrypoint-initdb.d/10-reset.sql:ro
       - ../migrations/002_identity_security.sql:/docker-entrypoint-initdb.d/20-identity.sql:ro
       - ../migrations/003_unicode_delivery.sql:/docker-entrypoint-initdb.d/30-delivery.sql:ro
+      - ../migrations/004_privacy_limits.sql:/docker-entrypoint-initdb.d/40-privacy.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 3s

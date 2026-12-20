@@ -118,3 +118,5 @@
 !tools/mail/retry.php
 
 !tools/migrations/003_preflight.sql
+
+!tools/migrations/004_privacy_limits.sql

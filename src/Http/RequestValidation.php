@@ -116,7 +116,7 @@ final class RequestValidation
     {
         $coOwner = $post['Co-propriétaire'] ?? null;
         return Validation::visibility($post['Partage'] ?? null)
-            && ($coOwner !== null ? Validation::id($coOwner) : ($query['type'] ?? null) !== 'duo');
+            && ($coOwner !== null ? Validation::email($coOwner) : ($query['type'] ?? null) !== 'duo');
     }
 
     public static function listSharing(array $post): bool

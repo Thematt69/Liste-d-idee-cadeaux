@@ -66,7 +66,7 @@
                                         <div class="alert alert-danger" role="alert" id="erreur-visibilite">Choisissez une visibilité valide.</div>
                                     <?php } ?>
                                     <?php if ($erreurCoproprietaire) { ?>
-                                        <div class="alert alert-danger" role="alert" id="erreur-coproprietaire">Choisissez un copropriétaire valide.</div>
+                                        <div class="alert alert-danger" role="alert" id="erreur-coproprietaire">Vérifiez l’adresse exacte et l’éligibilité du copropriétaire. La liste n’a pas été créée.</div>
                                     <?php } ?>
                                     <div class="row g-3">
                                         <div class="col-md-8">
@@ -84,19 +84,9 @@
                                         </div>
                                         <?php if (isset($_GET['type']) && $_GET['type'] == 'duo') { ?>
                                             <div class="col-md-6">
-                                                <label for="Co-proprietaire" class="form-label">Copropriétaire</label>
-                                                <select class="form-select" id="Co-proprietaire" name="Co-propriétaire" <?php if ($erreurCoproprietaire) echo 'aria-invalid="true" aria-describedby="erreur-coproprietaire"' . (!$erreurNom && !$erreurVisibilite ? ' autofocus' : ''); ?>>
-                                                    <?php if ($erreurCoproprietaire) { ?><option value="" selected disabled>Choisissez un copropriétaire</option><?php } ?>
-                                                    <?php
-
-                                                    foreach ($form['candidates'] as $compte) {
-                                                    ?>
-                                                        <option value="<?php echo (int) $compte['id'] ?>" <?php if (($erreurNom || $erreurVisibilite || $erreurCoproprietaire) && is_scalar($_POST['Co-propriétaire'] ?? null) && (string) $compte['id'] === (string) $_POST['Co-propriétaire']) echo 'selected'; ?>><?php echo safe_output($compte['prenom'] . " " . strtoupper($compte['nom']) . " - " . $compte['mail']); ?></option>
-                                                    <?php
-                                                    }
-
-                                                    ?>
-                                                </select>
+                                                <label for="Co-proprietaire" class="form-label">Adresse e-mail du copropriétaire (obligatoire)</label>
+                                                <input type="email" class="form-control" id="Co-proprietaire" name="Co-propriétaire" autocomplete="off" required value="<?php echo htmlspecialchars(is_string($_POST['Co-propriétaire'] ?? null) ? $_POST['Co-propriétaire'] : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>" aria-describedby="aide-coproprietaire<?php if ($erreurCoproprietaire) echo ' erreur-coproprietaire'; ?>" <?php if ($erreurCoproprietaire) echo 'aria-invalid="true"' . (!$erreurNom && !$erreurVisibilite ? ' autofocus' : ''); ?>>
+                                                <p id="aide-coproprietaire" class="form-hint">Saisissez son adresse e-mail complète et exacte. Aucune suggestion. Le compte doit être actif et différent du vôtre.</p>
                                             </div>
                                         <?php } ?>
                                         <div class="col-12">
@@ -155,7 +145,7 @@
                                         <?php csrf_field(); ?>
                                         <label for="share-email" class="form-label">Adresse e-mail de la personne à inviter (obligatoire)</label>
                                         <div class="input-group">
-                                            <input type="email" class="form-control" id="share-email" name="share_email" value="<?php echo safe_output($alert && is_string($_POST['share_email'] ?? null) ? htmlentities($_POST['share_email']) : ''); ?>" autocomplete="email" required <?php if ($alert && !$erreurRole) echo 'aria-invalid="true" aria-describedby="erreur-partage" autofocus'; ?>>
+                                            <input type="email" class="form-control" id="share-email" name="share_email" value="<?php echo safe_output($alert && is_string($_POST['share_email'] ?? null) ? htmlentities($_POST['share_email']) : ''); ?>" autocomplete="off" required <?php if ($alert && !$erreurRole) echo 'aria-invalid="true" aria-describedby="erreur-partage" autofocus'; ?>>
                                             <button type="submit" name="share" value="<?php echo (int) $donnees['id'] ?>" class="btn btn-outline-primary">Ajouter</button>
                                         </div>
                                     </form>
@@ -167,7 +157,7 @@
                                         <caption class="visually-hidden">Personnes autorisées à consulter cette liste</caption>
                                         <thead>
                                             <tr>
-                                                <th class="col" scope="col">Adresse mail</th>
+                                                <th class="col" scope="col">Personne</th>
                                                 <th class="col" scope="col">Droit</th>
                                                 <th class="col" scope="col">Depuis le</th>
                                                 <?php
@@ -189,7 +179,7 @@
                                                 <tr>
                                                     <th scope="row">
                                                         <?php
-                                                        echo safe_output($donnees1['mail']);
+                                                        echo safe_output(($donnees1['prenom'] . ' ' . $donnees1['nom'] . ' — accès n°' . (int) $donnees1['authId']));
                                                         if ($donnees1['isAdmin']) {
                                                             echo ('  <span class="badge rounded-pill bg-danger">ADMIN</span>');
                                                         }
@@ -199,14 +189,14 @@
                                                         <form action="" method="post">
                                                             <?php csrf_field(); ?>
                                                             <div class="input-group input-group-sm">
-                                                                <select class="form-select" name="new_droit" aria-label="Droit d'accès de <?php echo safe_output($donnees1['mail']); ?>" <?php if ($donnees1['disableRole']) echo "disabled"; ?> <?php if ($roleInvalide) echo 'aria-invalid="true" aria-describedby="erreur-partage" autofocus'; ?>>
+                                                                <select class="form-select" name="new_droit" aria-label="Droit d'accès de <?php echo safe_output(($donnees1['prenom'] . ' ' . $donnees1['nom'] . ' — accès n°' . (int) $donnees1['authId'])); ?>" <?php if ($donnees1['disableRole']) echo "disabled"; ?> <?php if ($roleInvalide) echo 'aria-invalid="true" aria-describedby="erreur-partage" autofocus'; ?>>
                                                                     <?php if ($roleInvalide) { ?><option value="" selected disabled>Choisissez un droit</option><?php } ?>
                                                                     <option disabled <?php if ($donnees1['isOwner']) echo "selected"; ?> value="proprietaire">Propriétaire</option>
                                                                     <option <?php if (!$roleInvalide && $donnees1['droit'] == 'moderateur') echo "selected"; ?> value="moderateur">Modérateur</option>
                                                                     <option <?php if (!$roleInvalide && $donnees1['droit'] == 'lecteur') echo "selected"; ?> value="lecteur">Lecteur</option>
                                                                 </select>
 
-                                                                <button class="btn btn-outline-secondary" name="new_droit_auth_id" value="<?php echo (int) $donnees1['authId'] ?>" aria-label="Enregistrer le rôle de <?php echo safe_output($donnees1['mail']); ?>" <?php if ($donnees1['disableRole']) echo "disabled"; ?> type="submit"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
+                                                                <button class="btn btn-outline-secondary" name="new_droit_auth_id" value="<?php echo (int) $donnees1['authId'] ?>" aria-label="Enregistrer le rôle de <?php echo safe_output(($donnees1['prenom'] . ' ' . $donnees1['nom'] . ' — accès n°' . (int) $donnees1['authId'])); ?>" <?php if ($donnees1['disableRole']) echo "disabled"; ?> type="submit"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
                                                             </div>
                                                         </form>
                                                     </td>
@@ -218,10 +208,10 @@
                                                             <form action="" method="post" class="confirmation-group">
                                                                 <?php csrf_field(); ?>
                                                                 <?php if (!$donnees1['disableRemoval']) { ?>
-                                                                        <button type="submit" name="share_delete" value="<?php echo (int) $donnees1['authId'] ?>" class="btn btn-outline-danger confirmation-js" hidden aria-label="Supprimer l'accès de <?php echo safe_output($donnees1['mail']); ?>" data-confirm-title="<?php echo safe_output('Retirer l’accès de ' . $donnees1['mail'] . ' ?'); ?>" data-confirm-description="Cette personne ne pourra plus accéder à la liste avec ce droit."><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                                                        <button type="submit" name="share_delete" value="<?php echo (int) $donnees1['authId'] ?>" class="btn btn-outline-danger confirmation-js" hidden aria-label="Supprimer l'accès de <?php echo safe_output(($donnees1['prenom'] . ' ' . $donnees1['nom'] . ' — accès n°' . (int) $donnees1['authId'])); ?>" data-confirm-title="<?php echo safe_output('Retirer l’accès de ' . ($donnees1['prenom'] . ' ' . $donnees1['nom'] . ' — accès n°' . (int) $donnees1['authId']) . ' ?'); ?>" data-confirm-description="Cette personne ne pourra plus accéder à la liste avec ce droit."><i class="bi bi-trash" aria-hidden="true"></i></button>
                                                                         <details class="confirmation-fallback">
                                                                             <summary class="btn btn-outline-danger">Retirer l'accès</summary>
-                                                                            <p>Retirer l'accès de <?php echo safe_output($donnees1['mail']); ?> ? Cette personne ne pourra plus accéder à la liste avec ce droit.</p>
+                                                                            <p>Retirer l'accès de <?php echo safe_output(($donnees1['prenom'] . ' ' . $donnees1['nom'] . ' — accès n°' . (int) $donnees1['authId'])); ?> ? Cette personne ne pourra plus accéder à la liste avec ce droit.</p>
                                                                             <button type="submit" name="share_delete" value="<?php echo (int) $donnees1['authId'] ?>" class="btn btn-outline-danger">Confirmer le retrait</button>
                                                                         </details>
                                                                 <?php } else { ?>

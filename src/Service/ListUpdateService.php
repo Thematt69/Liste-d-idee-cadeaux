@@ -101,14 +101,10 @@ final class ListUpdateService
             $info = null;
             if ($action === 'add') {
                 $account = $this->lists->lockAccountByEmail($value);
-                if (!$account) {
-                    $alert = "Aucun utilisateur ne correspond à l'adresse mail fournie !";
-                } elseif ($this->lists->hasRight($account['id'], $listId)) {
-                    $alert = "L'utilisateur est déjà autorisé à accéder à votre liste.";
-                } else {
+                if ($account && !$this->lists->hasRight($account['id'], $listId)) {
                     $this->lists->addReader($account['id'], $listId);
-                    $info = "L'utilisateur a bien été ajouté.";
                 }
+                $info = 'Demande traitée. Si cette adresse correspond à un compte actif éligible, son accès est disponible dans les personnes autorisées.';
             } elseif ($action === 'remove') {
                 $this->lists->removeRight($value, $listId, $ownerId);
             } else {

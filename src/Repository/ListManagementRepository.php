@@ -55,22 +55,10 @@ final class ListManagementRepository
         }
     }
 
-    public function coOwnerCandidates(int|string $accountId): array
-    {
-        $statement = $this->prepare('SELECT id,prenom,nom,mail FROM lic_compte
-            WHERE id != ? AND deleted_to IS NULL');
-        try {
-            $statement->execute([$accountId]);
-            return $statement->fetchAll();
-        } finally {
-            $statement->closeCursor();
-        }
-    }
-
     public function listRights(int|string $listId): array
     {
         $statement = $this->prepare('SELECT lic_compte.id as compteId, lic_autorisation.id as authId,
-            lic_compte.mail as mail, lic_autorisation.type as droit,
+            lic_compte.prenom as prenom, lic_compte.nom as nom, lic_autorisation.type as droit,
             lic_autorisation.created_to as created_to, lic_compte.fonction as fonction
             FROM lic_compte
             INNER JOIN lic_autorisation ON lic_autorisation.id_compte = lic_compte.id
