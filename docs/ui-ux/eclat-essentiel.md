@@ -2,6 +2,10 @@
 
 [Explorer les scénarios](eclat-essentiel.html) · [Voir sans commandes de démonstration](eclat-essentiel.html?presentation=1) · [Comparer les propositions](index.html)
 
+La [sous-phase 4.3](phase-4-3.html) complète cette référence et harmonise son
+pied de page : navigation **et** informations légales sont réunies dans la
+colonne droite sur ordinateur.
+
 ## Intention
 
 Cette évolution d'Éclat conserve ses boutons, ses ombres décalées et son
