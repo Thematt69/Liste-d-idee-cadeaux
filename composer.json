@@ -1,0 +1,25 @@
+{
+    "name": "thematt69/liste-idee-cadeaux",
+    "description": "Application de listes d'idees cadeaux",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "ext-ctype": "*",
+        "ext-filter": "*",
+        "ext-openssl": "*",
+        "ext-pdo_mysql": "*",
+        "ext-session": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "config": {
+        "vendor-dir": "build/phase3-vendor",
+        "platform": {
+            "php": "8.2.35"
+        },
+        "sort-packages": true
+    }
+}

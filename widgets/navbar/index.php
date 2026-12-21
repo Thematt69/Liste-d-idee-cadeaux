@@ -1,12 +1,12 @@
 <a class="skip-link visually-hidden-focusable position-fixed top-0 start-0 p-3" href="#main-content">Aller au contenu principal</a>
 <header class="site-header">
-    <nav class="navbar navbar-expand-md site-navbar bg-body-tertiary shadow-sm" aria-label="Navigation principale">
+    <nav class="navbar navbar-expand-md site-navbar" aria-label="Navigation principale">
         <div class="container">
             <a class="navbar-brand" href="https://family.matthieudevilliers.fr">
-                <img src="/images/logo.webp" width="30" height="30" class="d-inline-block align-top" alt="" loading="lazy">
+                <img src="/images/favicon-cadeau.svg" width="36" height="36" class="d-inline-block align-top site-brand-icon" alt="" loading="lazy">
                 Listes d'idées cadeau
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Ouvrir le menu">
+            <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Ouvrir le menu">
                 <i class="bi bi-list fs-4" aria-hidden="true"></i>
             </button>
             <div class="offcanvas offcanvas-end" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContentLabel">
@@ -24,7 +24,7 @@
                         };
 
                         if (isset($_SESSION['id_compte'])) {
-                            if (($_SESSION['fonction'] ?? null) === 'admin') {
+                            if (is_administrator($_SESSION['fonction'] ?? null)) {
                         ?>
                                 <li class="nav-item">
                                     <a class="nav-link<?php echo $isCurrent('/pages/admin/') ? ' active' : ''; ?>" href="https://family.matthieudevilliers.fr/pages/admin/" <?php echo $isCurrent('/pages/admin/') ? ' aria-current="page"' : ''; ?>>Panel Admin</a>
@@ -41,7 +41,7 @@
                             <li class="nav-item">
                                 <form action="https://family.matthieudevilliers.fr/scripts/deconnexion/" method="post" class="m-0">
                                     <?php csrf_field(); ?>
-                                    <button type="submit" class="nav-link border-0 bg-transparent">Déconnexion</button>
+                                    <button type="submit" class="nav-link border-0">Déconnexion</button>
                                 </form>
                             </li>
                         <?php

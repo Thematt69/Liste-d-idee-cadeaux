@@ -1,5 +1,11 @@
 # Plan de migration progressive PHP
 
+**19 décembre 2026 — phase 3 terminée localement :** voir le [bilan](historique.md#sous-phase-36). La phase 4 UI/UX peut être préparée localement. T13 et T14 restent ouverts pour l'artefact de livraison et la recette sur cible ; aucun déploiement n'est validé. La numérotation des phases dans le tableau historique ci-dessous est distincte de celle des sous-phases 3.x.
+
+**18 décembre 2026 — phase 3 autorisée localement :** l'utilisateur demande l'exécution autonome par incréments vérifiés ; la règle historique de validation avant chaque incrément est remplacée pour cette demande. Pas de commit, push, modification du workflow ou déploiement. Les extractions réalisées et celles qui restent sont décrites dans l'[état cible actualisé](architecture-cible.md) et le [backlog](backlog.md).
+
+**Actualisation du 18 décembre 2026 :** voir le [bilan de phase 1](../security/verification-phase-1-2026-12-18.md) pour les corrections locales, les limites des tests et les prérequis de publication. Les références antérieures ci-dessous restent historiques.
+
 **Décision du 3 novembre 2026 :** la purge physique est abandonnée sur demande de l'utilisateur. Les anciennes étapes de confinement/maintenance doivent désormais aboutir au retrait des mécanismes et des tâches externes, selon la [règle de conservation](../security/conservation-donnees.md). Les propositions initiales ci-dessous restent historiques.
 
 **Proposition du 3 novembre 2026**, issue de l’[audit](audit.md) de `develop` au commit `614eb9c`. Le plan n’est pas encore validé. L’[architecture cible](architecture-cible.md) décrit les couches ; le [backlog](backlog.md) détaille les tickets ; l’[historique](historique.md) suit les décisions.
@@ -20,7 +26,7 @@ Version réellement déployée ; sauvegardes et restauration isolée testée ; s
 
 | Phase | Objectif et actions concrètes | Prérequis et fichiers | Priorité | Résultat attendu |
 |---|---|---|---|---|
-| 0. Préparation | Vérifier sauvegardes, restauration, protections de purge, secrets, version déployée et capacités LWS ; isoler les tests. | Propriétaire de l’hébergement ; [clean](../../scripts/clean/index.php), [workflow](../../.github/workflows/deploy.yml). | P0 | Tests et reprise possibles sans supposer l’état de production. |
+| 0. Préparation | Vérifier sauvegardes, restauration, protections de purge, secrets, version déployée et capacités LWS ; isoler les tests. | Propriétaire de l’hébergement ; [clean](../security/conservation-donnees.md) (ancien `scripts/clean/index.php`), [workflow](../../.github/workflows/deploy.yml). | P0 | Tests et reprise possibles sans supposer l’état de production. |
 | 1. Correctifs critiques | Corriger séparément profil, droits de listes et d’idées, réservation, homonymes et récupération. | Préparation opérationnelle avant déploiement ; [tickets T1–T7](backlog.md). | P0 | Écritures critiques contrôlées côté serveur. |
 | 2. Protections transverses | Initialiser la session avant démarrage ; compte actif, CSRF et échappement prioritaire. | Tests d’authentification ; [verif](../../scripts/verif/index.php), pages et widgets. | P1 | Protections et identité cohérentes. |
 | 3. Intégrité | `lastInsertId()`, transactions, écritures conditionnelles ; examiner les données avant ajout de contraintes. | Schéma réel, restauration et tests SQL concurrents. | P1 | Pas d’état partiel pour les actions couvertes. |
@@ -52,7 +58,7 @@ Contrôles obligatoires proposés : `php -l` sur fichiers concernés puis tous l
 
 ## Déploiement et retour arrière
 
-Le workflow actuel synchronise vers le serveur après push sur `main` ou déclenchement manuel. Il ne montre pas de tests ni de construction Composer préalable. Une synchronisation FTP fichier par fichier n’est pas supposée atomique.
+Le workflow historique synchronisait vers le serveur après push sur `main` ou déclenchement manuel, sans construction Composer. La [préparation V2](../security/plan-remediation.md#publication-v2--prérequis-contrôle-et-retour-arrière) retire la synchronisation et produit deux archives appariées. Une future bascule doit être qualifiée et autorisée séparément.
 
 1. Construire en CI, à partir du commit et du futur `composer.lock`, un artefact ne contenant que les fichiers nécessaires ; utiliser `composer install --no-dev --optimize-autoloader` lorsque Composer sera introduit. Voir la [documentation Composer](https://getcomposer.org/doc/03-cli.md).
 2. Vérifier version et extensions effectives, FTPS et certificat, refus d’accès aux chemins privés, compatibilité des routes et emplacement des secrets.

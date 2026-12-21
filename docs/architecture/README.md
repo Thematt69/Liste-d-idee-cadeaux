@@ -1,5 +1,9 @@
 # Documentation d’architecture PHP
 
+**Phase 3 terminée localement le 19 décembre 2026 :** voir l'[architecture actualisée](architecture-cible.md), le [backlog](backlog.md) et le [bilan](historique.md#sous-phase-36). La phase 4 UI/UX peut être préparée localement ; la livraison et la validation sur cible restent ouvertes. Les mentions « proposition » ci-dessous décrivent l'état historique.
+
+**Actualisation du 18 décembre 2026 :** voir le [bilan de phase 1](../security/verification-phase-1-2026-12-18.md) pour les corrections locales, les limites des tests et les prérequis de publication. Les références antérieures ci-dessous restent historiques.
+
 Cette documentation permet de reprendre l’audit et la modernisation progressive de l’application de listes d’idées cadeaux sans disposer de la conversation d’origine. Elle décrit une **proposition**, pas une migration déjà réalisée.
 
 ## État de référence

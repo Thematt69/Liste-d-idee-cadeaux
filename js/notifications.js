@@ -1,78 +1,56 @@
-/**
- * Marque une notification comme lue côté serveur et met à jour l'interface.
- *
- * Envoie une requête POST pour marquer la notification comme lue, puis
- * masque le toast Bootstrap correspondant dans le DOM si l'opération réussit.
- *
- * @param {number} notifId - Identifiant numérique de la notification à marquer comme lue.
- */
-function markNotificationAsRead(notifId) {
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-    if (!csrfToken) {
-        console.error('Jeton de sécurité absent; notification non modifiée.');
-        return;
-    }
+function markNotificationAsRead(form, toastElement, button) {
+    const errorMessage = toastElement.querySelector('.notification-error');
+    errorMessage.hidden = true;
 
-    // Envoyer la requête AJAX pour marquer la notification comme lue
-    fetch('/scripts/mark-notif-read/', {
+    const wasFocused = document.activeElement === button;
+    let confirmed = false;
+    button.disabled = true;
+    fetch(form.action, {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'X-CSRF-Token': csrfToken,
-        },
-        body: 'notif_id=' + notifId
+        headers: { Accept: 'application/json' },
+        body: new URLSearchParams(new FormData(form))
     })
-        .then(response => {
-            // Tenter de parser le JSON même en cas d'erreur HTTP
-            return response.json()
-                .catch(() => null)
-                .then(data => {
-                    if (!response.ok) {
-                        const message = data && data.message ? data.message : 'Erreur HTTP: ' + response.status;
-                        throw new Error(message);
-                    }
-                    return data;
-                });
-        })
-        .then(data => {
-            if (data.success) {
-                // Fermer le toast
-                const toastElement = document.getElementById('toast-' + notifId);
-                if (toastElement) {
-                    const toast = window.bootstrap.Toast.getInstance(toastElement);
-                    if (toast) {
-                        toast.hide();
-                    }
-                }
+        .then(response => response.json().then(data => {
+            if (!response.ok || !data.success) {
+                throw new Error('Lecture non confirmée.');
+            }
+        }))
+        .then(() => {
+            confirmed = true;
+            if (wasFocused && document.activeElement === document.body) {
+                document.getElementById('main-content')?.focus();
+            }
+            const toast = window.bootstrap?.Toast.getInstance(toastElement);
+            if (toast) {
+                toast.hide();
             } else {
-                console.error('Erreur lors de la mise à jour de la notification:', data.message);
+                toastElement.remove();
             }
         })
         .catch(error => {
-            console.error('Erreur réseau:', error);
+            errorMessage.hidden = false;
+            console.error('Impossible de confirmer la lecture de la notification.', error);
+        })
+        .finally(() => {
+            button.disabled = false;
+            if (!confirmed && wasFocused && document.activeElement === document.body) {
+                button.focus();
+            }
         });
 }
 
-// Initialiser les toasts Bootstrap au chargement de la page
 document.addEventListener('DOMContentLoaded', function () {
-    const toastElements = document.querySelectorAll('.toast');
-    toastElements.forEach(function (toastElement) {
-        // Créer une instance Bootstrap Toast pour chaque élément
-        new window.bootstrap.Toast(toastElement, {
-            autohide: false // Ne pas masquer automatiquement
-        });
+    document.querySelectorAll('.toast').forEach(function (toastElement) {
+        if (window.bootstrap?.Toast) {
+            new window.bootstrap.Toast(toastElement, { autohide: false });
+        }
     });
 
-    // Attacher les gestionnaires d'événements de fermeture aux boutons
-    document.addEventListener('click', function (event) {
-        if (event.target.classList.contains('notif-close-btn')) {
-            const toastElement = event.target.closest('.toast');
-            if (toastElement) {
-                const notifId = toastElement.getAttribute('data-notif-id');
-                if (notifId) {
-                    markNotificationAsRead(parseInt(notifId, 10));
-                }
-            }
+    document.addEventListener('submit', function (event) {
+        const form = event.target.closest('.notification-read-form');
+        if (form && typeof fetch === 'function') {
+            event.preventDefault();
+            markNotificationAsRead(form, form.closest('.toast'), form.querySelector('.notif-close-btn'));
         }
     });
 });

@@ -9,7 +9,7 @@ description: "Use when handling security, output escaping, session behavior, SQL
 
 - Escape user-controlled output with `htmlspecialchars($var, ENT_QUOTES, 'UTF-8')` or the repo helper `safe_output()`.
 - Validate required GET and POST parameters before they are used.
-- Check `fetch()` results for `null` before reading keys like `$donnee['id']`.
+- Check `fetch()` results for `false` before reading keys like `$donnee['id']`.
 - Use the project’s existing patterns for redirect safety: `header('Location: ...'); exit();`.
 
 ## Database and auth

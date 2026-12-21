@@ -1,0 +1,10 @@
+services:
+  gateway:
+    image: nginx:1.28-alpine
+    networks: [default, entry]
+    ports: ["127.0.0.1:8443:8443", "127.0.0.1:8025:8025"]
+    volumes: ["./gateway.conf:/etc/nginx/nginx.conf:ro"]
+    depends_on:
+      web: {condition: service_healthy}
+networks:
+  entry: {}

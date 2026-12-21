@@ -1,0 +1,27 @@
+# Recherche générale uniquement ; ne remplace pas un contrôle des secrets.
+/graphify-out/
+/vendor/
+/build/
+/dist/
+/node_modules/
+/.playwright-mcp/
+/.vscode/
+/.git/
+**/__pycache__/
+**/node_modules/
+*.min.js
+*.min.css
+*.min.js.map
+*.min.css.map
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.sql.gz
+*.dump
+*dump*.sql
+application.private.json
+sftp.json
+sftp-config*.json

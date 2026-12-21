@@ -9,46 +9,41 @@ if (!isset($_SESSION['id_compte'])) {
     return;
 }
 
-// Récupérer les notifications non-lues
-$sqlreq_toast = 'SELECT id, titre, message, created_to
-                FROM lic_notif
-                WHERE id_compte = ? AND etat = "non-lu" AND deleted_to IS NULL
-                ORDER BY created_to DESC';
-
-$req_toast = $bdd->prepare($sqlreq_toast);
-$req_toast->execute(array($_SESSION['id_compte']));
-
-// Récupérer toutes les notifications pour vérifier s'il y en a
-$notifications = $req_toast->fetchAll();
+$notificationRepository = new \App\Repository\NotificationRepository($bdd);
+$notifications = $notificationRepository->unreadForAccount($_SESSION['id_compte']);
 
 // Ne créer le conteneur que s'il y a des notifications
 if (count($notifications) > 0) {
-    // Conteneur pour les toasts (position fixe en bas à droite)
-    echo '<div class="toast-container position-fixed bottom-0 end-0 p-5">';
+    echo '<section class="toast-container notification-container" aria-label="Notifications non lues">';
 
     foreach ($notifications as $notification) {
         $datetime = new DateTime($notification["created_to"]);
         $notifId = intval($notification["id"]);
-        $notifTitre = safe_output($notification["titre"]);
-        $notifMessage = safe_output($notification["message"]);
+        $notifTitre = notification_output($notification["titre"], $notification["content_format"]);
+        $notifMessage = notification_output($notification["message"], $notification["content_format"]);
         $notifDate = $datetime->format("d/m/Y H:i");
 ?>
-        <div class="toast show" role="alert" aria-live="assertive" aria-atomic="true" id="toast-<?php echo $notifId; ?>" data-notif-id="<?php echo $notifId; ?>">
-            <div class="toast-header bg-info-subtle text-info-emphasis">
-                <i class="bi bi-bell me-3"></i>
+        <div class="toast show notification" role="status" aria-live="polite" aria-atomic="true" id="toast-<?php echo $notifId; ?>">
+            <div class="toast-header">
+                <i class="bi bi-bell" aria-hidden="true"></i>
                 <strong class="me-auto"><?php echo $notifTitre; ?></strong>
                 <small><?php echo $notifDate; ?></small>
-                <button type="button" class="btn-close ms-3 notif-close-btn" aria-label="Fermer"></button>
             </div>
             <div class="toast-body">
-                <?php echo $notifMessage; ?>
+                <p><?php echo $notifMessage; ?></p>
+                <p class="notification-error" role="alert" hidden>Impossible de confirmer la lecture. Réessayez ou rechargez la page.</p>
+                <form action="/scripts/mark-notif-read/" method="post" class="notification-read-form">
+                    <?php csrf_field(); ?>
+                    <input type="hidden" name="notif_id" value="<?php echo $notifId; ?>">
+                    <input type="hidden" name="response" value="html">
+                    <button type="submit" class="btn btn-outline-primary notif-close-btn" aria-label="Marquer comme lue : <?php echo $notifTitre; ?>">Marquer comme lue</button>
+                </form>
             </div>
         </div>
 <?php
     }
 
-    echo '</div>';
+    echo '</section>';
 }
 
-$req_toast->closeCursor();
 ?>

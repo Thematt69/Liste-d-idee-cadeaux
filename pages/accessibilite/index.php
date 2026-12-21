@@ -22,12 +22,12 @@ include('../../scripts/verif/index.php');
 
     <main id="main-content" tabindex="-1">
 
-        <div class="container">
+        <div class="container management-page static-page">
             <div class="row justify-content-center">
                 <div class="col-12">
-                    <h1 class="text-center mb-4">Déclaration d’accessibilité</h1>
+                    <h1>Déclaration d’accessibilité</h1>
 
-                    <div class="card bg-body mb-4">
+                    <div class="card management-panel">
                         <div class="card-body">
                             <p><strong>DEVILLIERS Matthieu</strong> s’engage à rendre ses sites internet, intranet, extranet et ses progiciels accessibles (et ses applications mobiles et mobilier urbain numérique) conformément à l’article 47 de la loi n°2005-102 du 11 février 2005.</p>
 
@@ -75,7 +75,7 @@ include('../../scripts/verif/index.php');
                                 <li>Mes listes <strong>https://family.matthieudevilliers.fr/pages/listes/</strong></li>
                                 <li>Mon compte <strong>https://family.matthieudevilliers.fr/pages/compte/</strong></li>
                                 <li>Créer une liste <strong>https://family.matthieudevilliers.fr/pages/modif-listes/?type=solo</strong></li>
-                                <li>Idées de la liste <strong>https://family.matthieudevilliers.fr/pages/idees/?liste=156aeeb8ed16c7dcfad6c9c3f42c5c4b</strong></li>
+                                <li>Idées de la liste </li>
                                 <li>Modification d'une idée <strong>https://family.matthieudevilliers.fr/pages/modif-idees/?idee=32</strong></li>
                             </ul>
 

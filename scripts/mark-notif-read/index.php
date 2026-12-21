@@ -11,49 +11,34 @@ if (!isset($_SERVER['HTTPS']) || $_SERVER['HTTPS'] !== 'on') {
 
 include('../verif/index.php');
 
-// Définir le type de contenu JSON
-header('Content-Type: application/json');
+$html = ($_POST['response'] ?? null) === 'html'
+    && !str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
+header('Content-Type: ' . ($html ? 'text/plain; charset=UTF-8' : 'application/json'));
 
-// Vérifier que l'utilisateur est connecté
+function notification_read_error(int $status, string $message, bool $html): never
+{
+    http_response_code($status);
+    echo $html ? $message : json_encode(['success' => false, 'message' => $message]);
+    exit();
+}
+
 if (!isset($_SESSION['id_compte'])) {
-    http_response_code(401);
-    echo json_encode(['success' => false, 'message' => 'Non autorisé']);
-    exit();
+    notification_read_error(401, 'Non autorisé', $html);
 }
 
-// Vérifier que c'est une requête POST avec un ID de notification
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['notif_id'])) {
-    $notif_id = intval($_POST['notif_id']);
-    
-    // Valider que l'ID de notification est un entier strictement positif
-    if ($notif_id <= 0) {
-        http_response_code(400);
-        echo json_encode(['success' => false, 'message' => 'ID de notification invalide']);
-        exit();
-    }
-    
-    // Mettre à jour la notification pour la marquer comme lue
-    $sqlreq = 'UPDATE lic_notif 
-                SET etat = "lu"
-                WHERE id = ? AND id_compte = ? AND etat = "non-lu" AND deleted_to IS NULL';
-    
-    $req = $bdd->prepare($sqlreq);
-    $req->execute(array($notif_id, $_SESSION['id_compte']));
-    
-    $affected_rows = $req->rowCount();
-    $req->closeCursor();
-    
-    if ($affected_rows > 0) {
-        echo json_encode(['success' => true]);
-        exit();
-    } else {
-        http_response_code(400);
-        echo json_encode(['success' => false, 'message' => 'Notification non trouvée ou déjà lue']);
-        exit();
-    }
-} else {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'Requête invalide']);
+if (!\App\Http\RequestValidation::isPost($_SERVER) || !isset($_POST['notif_id'])) {
+    notification_read_error(400, 'Requête invalide', $html);
+}
+if (!\App\Support\Validation::id($_POST['notif_id'])) {
+    notification_read_error(400, 'ID de notification invalide', $html);
+}
+
+$repository = new \App\Repository\NotificationRepository($bdd);
+if (!$repository->markRead($_POST['notif_id'], $_SESSION['id_compte'])) {
+    notification_read_error(400, 'Notification non trouvée', $html);
+}
+if ($html) {
+    header('Location: /pages/listes/', true, 303);
     exit();
 }
-?>
+echo json_encode(['success' => true]);

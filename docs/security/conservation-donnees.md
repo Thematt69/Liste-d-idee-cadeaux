@@ -1,24 +1,37 @@
-# Conservation des données
+# Conservation des données — décision A04
 
-Décision explicite du 3 novembre 2026 : l'utilisateur demande de retirer complètement le principe de purge. Cette décision remplace la proposition de confinement avec une maintenance CLI conservée et les travaux de purge prévus dans le plan initial.
+Décision du 20 décembre 2026 pour le lot 4, à partir de la
+[proposition et de son inventaire](politique-conservation-proposition.md).
+Elle remplace la décision du 3 novembre 2026 de ne pratiquer aucune purge
+temporelle. L'ancien nettoyage n'est pas réintroduit : retrait de
+`scripts/clean` au commit `11e3fa1`, aucune purge à la connexion, par nombre
+d'enregistrements ou dans l'interface d'administration. Vérifier séparément
+sur l'hébergement le retrait d'anciennes tâches et copies.
 
-## Règle applicative
+| Catégorie | Durée ou sort final retenu | État du mécanisme |
+|---|---|---|
+| Comptes | Pendant l'utilisation ; revue manuelle après 36 mois d'inactivité, aucune suppression automatique | Dernière activité réellement observée et revue des dates inconnues ; procédure distincte d'effacement |
+| Listes et idées actives | Pendant leur durée d'utilité | Aucun nettoyage par âge du contenu actif |
+| Listes et idées supprimées | Effacement après 30 jours et résolution des dépendances | CLI sur marque de suppression ; une liste fermée rend ses idées inaccessibles, sans raccourcir la fenêtre d'une idée supprimée plus récemment |
+| Réservations et permissions | Jusqu'à résolution de la réservation ; permissions pendant la relation et révocation immédiate | Retrait des liens métier, pas d'ancien titulaire révélé ; préservation des copropriétés lors d'un effacement individuel |
+| Connexions | 6 mois après événement | CLI |
+| Notifications | Lues : 90 jours après lecture ; non lues : 180 jours après création | Horodatage réel de première lecture et CLI ; lectures historiques sans date en revue |
+| Jetons et quotas expirés | Retrait sous 24 h après expiration sans modifier la validité | CLI éligible dès expiration ; cadence et supervision obligatoires pour tenir le délai |
+| Courriels transmis | 30 jours depuis la remise au transport | CLI pour la file applicative, pas les copies du relais ou des destinataires |
+| Courriels non transmis/ambigus | Revue à 7 jours depuis création, sans renvoi aveugle | Comptage et arrêt des reprises ordinaires à ce seuil ; rapprochement et sort final manuels |
+| Clés anti-doublons | 90 jours après enregistrement | Formulaires admin émis côté serveur, expirent après 1 h au plus et avec la session ; retrait des clés par CLI |
+| Journaux | Techniques : 30 jours ; sécurité : 6 mois | Rotation et inventaire à qualifier sur cible ; l'historique SQL de connexion est traité séparément |
+| Sessions | 24 h d'inactivité, 30 jours au maximum | Invalidation applicative ; collecte physique et configuration LWS à vérifier |
+| Sauvegardes | 30 à 90 jours envisagés | Offre, purge des copies et rejeu sans résurrection à vérifier avec LWS |
 
-Les comptes, listes, idées et notifications supprimés logiquement restent conservés. L'historique de connexion est conservé sans nettoyage fondé sur l'ancienneté ni limite de nombre d'enregistrements. Aucun bouton administrateur, tâche de connexion ou lanceur CLI de purge n'est proposé.
+Les délais opérationnels ne sont pas annoncés comme acquis avant migration,
+qualification et activation autorisées. Les dates historiques ne sont pas
+reconstituées. Les rétentions probatoires éventuelles sont ciblées, justifiées,
+isolées et datées pour réexamen ; elles ne justifient pas un archivage général.
+Les finalités, arbitrages administratifs, destinataires et contrôles
+prestataires non résolus dans l'étude restent à qualifier. Les mentions
+légales distinguent ces objectifs de leur application effective.
 
-Les opérations métier de retrait d'autorisations et d'invalidation des jetons de récupération suivent leurs parcours de sécurité existants. Leur traitement ne constitue pas une politique de purge des données conservées.
-
-## Mise en œuvre locale
-
-- Retrait des requêtes de purge de comptes, listes, idées, notifications et connexions de `scripts/clean/index.php`.
-- Retrait de `cleanup_old_connexions()`, de son appel après authentification, de l'action POST administrateur et du bouton de nettoyage.
-- Retrait du mode CLI autorisé et de sa procédure. Un fichier inerte avait d'abord été préparé ; le répertoire `scripts/clean/` a ensuite été supprimé du dépôt au commit `11e3fa1`.
-- Les ressources internes et le graphe historique décrivent l'état antérieur et ne sont pas des mécanismes exécutables de maintenance.
-
-## Déploiement et vérification
-
-Faire supprimer les anciennes tâches cron et les lanceurs externes par le responsable de l'hébergement lors d'une intervention autorisée ; ne pas les remplacer par une autre purge. La présence et le contenu de ces tâches ne sont pas connus depuis le dépôt local.
-
-Vérifier l'absence des anciens fichiers, appels et fonctions dans le code déployé. Faire confirmer le retrait de toute ancienne copie de `scripts/clean/` sur l'hébergement ; l'état distant ne peut pas être déduit de la suppression locale. Les tests HTTP 410/CLI de l'historique concernaient le fichier inerte avant sa suppression. Aucun accès aux données réelles n'est nécessaire à cette vérification.
-
-Cette modification du code ne restaure pas les enregistrements supprimés auparavant. Une éventuelle restauration ou une future évolution de la conservation doit faire l'objet d'une décision et d'une procédure distinctes.
+Voir le [mode opératoire](remediation-lot-4.md) pour les demandes
+d'effacement, les comptes et listes partagés, les copies, le rejeu hors ligne
+et la planification. Aucune action sur la cible n'a été exécutée.

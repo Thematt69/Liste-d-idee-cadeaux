@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">
+  <link rel="icon" href="favicon-cadeau.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="phase-4-3.css">
+  <script src="phase-4-3.js" defer></script>
+  <title>Éclat essentiel · Atelier 4.3</title>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<div class="demo-banner">Atelier de conception · Données fictives · Aucun envoi ni enregistrement</div>
+<header class="site-header">
+  <div class="nav-inner">
+    <a class="brand" href="#accueil"><img class="brand-mark" src="favicon-cadeau.svg" alt="">Listes d’idées cadeau</a>
+    <nav class="navigation" aria-label="Navigation principale">
+      <a class="nav-button" href="eclat-essentiel.html">Mes listes</a>
+      <a class="nav-button" href="#notifications">Notifications</a>
+      <a class="nav-button" href="#compte">Mon compte</a>
+    </nav>
+  </div>
+</header>
+<main id="contenu" tabindex="-1">
+  <noscript><div class="feedback error">JavaScript est nécessaire pour parcourir cet atelier. Aucun formulaire ne peut être envoyé.</div></noscript>
+  <nav class="no-print" aria-label="Atelier de conception">
+    <p><a href="#accueil">Sommaire des maquettes</a> · <a href="#catalogue">Catalogue des composants</a> · <a href="eclat-essentiel.html">Maquette de référence : listes et idées</a></p>
+  </nav>
+  <div id="message" class="feedback no-print" role="status" aria-live="polite" hidden></div>
+
+  <section id="accueil" data-screen>
+    <h1 tabindex="-1">Éclat essentiel · Atelier 4.3</h1>
+    <p class="intro">Un système commun et les autres parcours du site, à explorer sur téléphone et ordinateur. Les données sont fictives : aucune action ne modifie l’application.</p>
+    <div class="grid three">
+      <article class="card pink"><h2>Comprendre le système</h2><p>Couleurs, composants et états.</p><a class="button secondary" href="#catalogue">Ouvrir le catalogue</a></article>
+      <article class="card pink"><h2>Accéder à son compte</h2><p>Connexion, inscription et récupération.</p><a class="button secondary" href="#connexion">Voir la connexion</a></article>
+      <article class="card pink"><h2>Créer et partager</h2><p>Listes, idées et droits d’accès.</p><a class="button secondary" href="#creer-liste">Voir la création</a></article>
+    </div>
+    <div class="panel">
+      <h2>Toutes les maquettes</h2>
+      <ul>
+        <li><a href="#connexion">Connexion</a> · <a href="#inscription">Inscription</a> · <a href="#recuperation">Mot de passe oublié</a> · <a href="#nouveau-mot-de-passe">Nouveau mot de passe</a> · <a href="#lien-invalide">Lien invalide ou expiré</a></li>
+        <li><a href="#compte">Compte et historique</a> · <a href="#creer-liste">Créer une liste</a> · <a href="#creer-duo">Créer en duo</a> · <a href="#modifier-liste">Modifier une liste</a> · <a href="#partage">Partager une liste</a></li>
+        <li><a href="#creer-idee">Créer une idée</a> · <a href="#modifier-idee">Modifier une idée</a> · <a href="#idee-moderateur">Idée : rôle modérateur</a> · <a href="#acces-public">Accès à une liste publique</a></li>
+        <li><a href="#administration">Administration</a> · <a href="#notifications">Notifications</a> · <a href="#impression">Impression</a></li>
+        <li><a href="#accessibilite">Déclaration d’accessibilité</a> · <a href="#cgu">Conditions d’utilisation</a> · <a href="#mentions">Mentions légales</a> · <a href="#plan">Plan du site</a> · <a href="#erreur-401">Erreur 401</a> · <a href="#erreur-403">Erreur 403</a> · <a href="#erreur-404">Erreur 404</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="catalogue" data-screen hidden>
+    <h1 tabindex="-1">Catalogue des composants</h1>
+    <p class="intro">Les états ci-dessous sont démonstratifs. Utilisez aussi le clavier, le zoom et la réduction des animations pour les explorer.</p>
+    <h2>Couleurs</h2>
+    <ul class="swatches">
+      <li><span class="swatch" data-color="ink"></span>Encre #322232</li><li><span class="swatch" data-color="accent"></span>Prune #762449</li><li><span class="swatch" data-color="paper"></span>Crème #FCF7F4</li><li><span class="swatch" data-color="card"></span>Rose #F8D3DF</li><li><span class="swatch" data-color="card-hover"></span>Survol #EFB9CB</li><li><span class="swatch" data-color="shadow"></span>Ombre #DFB4C6</li><li><span class="swatch" data-color="focus"></span>Focus #173A74</li>
+    </ul>
+    <div class="grid two">
+      <article class="panel"><h2>Boutons et liens</h2><div class="actions"><button type="button" class="button" data-notice="Action principale simulée.">Principal</button><button type="button" class="button secondary" data-notice="Action secondaire simulée.">Secondaire</button><button type="button" class="button danger" data-confirm>Supprimer</button><button type="button" class="button" disabled>Indisponible</button></div><p><a href="#connexion">Lien textuel</a></p></article>
+      <article class="panel"><h2>Cartes et étiquettes</h2><div class="card list-card"><a class="list-link" href="eclat-essentiel.html"><h3>Anniversaire de Camille</h3><p>La carte de liste est un lien entier.</p><span class="tag">Votre liste</span></a></div><div class="card pink"><h3>Un beau livre</h3><p>Une carte d’idée ne constitue pas un lien entier.</p><span class="tag">Disponible</span><div class="actions"><button class="button secondary" type="button" data-notice="Action sur l’idée simulée.">Réserver</button></div></div></article>
+    </div>
+    <div class="grid two">
+      <article class="panel"><h2>Champs et validation</h2>
+        <form data-demo-form data-result="Formulaire de démonstration vérifié.">
+          <label class="field" for="ex-nom">Nom <span class="hint">Obligatoire</span><input id="ex-nom" required autocomplete="off"></label>
+          <label class="field" for="ex-erreur">Adresse mail <input id="ex-erreur" type="email" value="adresse-invalide" aria-invalid="true" aria-describedby="erreur-mail"><span id="erreur-mail" class="error-text">Saisissez une adresse mail valide.</span></label>
+          <label class="field" for="ex-select">Visibilité<select id="ex-select"><option>Privé</option><option>Limité</option><option>Public</option></select></label>
+          <label class="check"><input type="checkbox"> Recevoir une information fictive</label>
+          <label class="field" for="ex-disabled">Champ indisponible<input id="ex-disabled" value="Non modifiable" disabled></label>
+          <button class="button" type="submit">Essayer la validation</button>
+        </form>
+      </article>
+      <article class="panel"><h2>Retours et divulgation</h2><div class="feedback"><strong>Enregistré.</strong> Exemple de confirmation.</div><div class="feedback error"><strong>Impossible de continuer.</strong> Vérifiez les informations et réessayez.</div><details><summary>Comprendre les droits</summary><div class="details-body"><p>Le lecteur consulte et peut réserver. Le modérateur peut aussi ajouter et modifier des idées.</p></div></details><div class="actions"><button class="button secondary" type="button" data-confirm>Ouvrir une confirmation</button><button class="button secondary" type="button" data-notice="Notification fictive affichée dans le flux.">Afficher une notification</button></div></article>
+    </div>
+    <p><a href="phase-4-3.md">Spécifications complètes : valeurs, états et intégration</a></p>
+  </section>
+
+  <section id="connexion" data-screen hidden>
+    <h1 tabindex="-1">Connexion</h1><p class="intro">Retrouvez vos listes et celles de vos proches.</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Connexion simulée : aucun compte n’a été consulté.">
+      <label class="field" for="connexion-mail">Adresse mail<input id="connexion-mail" type="email" autocomplete="email" required></label>
+      <label class="field" for="connexion-mdp">Mot de passe<input id="connexion-mdp" type="password" autocomplete="current-password" required></label>
+      <div class="actions"><button class="button" type="submit">Se connecter</button><a href="#recuperation">Mot de passe oublié ?</a></div>
+    </form></div><p>Pas encore de compte ? <a href="#inscription">Créer un compte</a></p>
+  </section>
+
+  <section id="inscription" data-screen hidden>
+    <h1 tabindex="-1">Créer un compte</h1><p class="intro">Quelques informations pour retrouver vos listes.</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Inscription simulée : aucun compte n’a été créé.">
+      <div class="fields two"><label class="field" for="ins-prenom">Prénom<input id="ins-prenom" autocomplete="given-name" required></label><label class="field" for="ins-nom">Nom<input id="ins-nom" autocomplete="family-name" required></label></div>
+      <label class="field" for="ins-mail">Adresse mail<input id="ins-mail" type="email" autocomplete="email" required><span class="hint">Elle permet de vous contacter au sujet de votre compte.</span></label>
+      <label class="field" for="ins-mdp">Mot de passe<input id="ins-mdp" type="password" autocomplete="new-password" required><span class="hint">Votre mot de passe ne peut pas être récupéré ; vous pourrez le réinitialiser.</span></label>
+      <div class="check"><input id="ins-cgu" type="checkbox" required><label for="ins-cgu">J’accepte les conditions générales d’utilisation.</label></div><p><a href="#cgu">Lire les conditions générales d’utilisation</a></p>
+      <p>Pour comprendre l’utilisation de vos données, consultez les <a href="#mentions">mentions légales</a>.</p><div><button class="button" type="submit">Créer mon compte</button></div>
+    </form></div><p>Déjà un compte ? <a href="#connexion">Se connecter</a></p>
+  </section>
+
+  <section id="recuperation" data-screen hidden>
+    <h1 tabindex="-1">Mot de passe oublié</h1><p class="intro">Saisissez l’adresse mail de votre compte pour demander un lien de réinitialisation.</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Si un compte correspond à cette adresse, les instructions de réinitialisation seront envoyées. Démonstration : aucun mail envoyé.">
+      <label class="field" for="rec-mail">Adresse mail<input id="rec-mail" type="email" autocomplete="email" required></label>
+      <div class="panel"><strong>Vérification anti-robot</strong><p>Emplacement du contrôle existant, non chargé dans cette maquette.</p></div>
+      <div><button class="button" type="submit">Demander un lien</button></div>
+    </form></div><a href="#connexion">Retour à la connexion</a>
+  </section>
+  <section id="nouveau-mot-de-passe" data-screen hidden>
+    <h1 tabindex="-1">Choisir un nouveau mot de passe</h1><p>Renseignez l’adresse associée au compte et votre nouveau mot de passe.</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Réinitialisation simulée : aucun mot de passe modifié.">
+      <label class="field" for="reset-mail">Adresse mail<input id="reset-mail" type="email" autocomplete="email" required></label><label class="field" for="reset-mdp">Nouveau mot de passe<input id="reset-mdp" type="password" autocomplete="new-password" required></label><div><button class="button" type="submit">Réinitialiser le mot de passe</button></div>
+    </form></div><p><a href="#lien-invalide">Voir l’état d’un lien expiré</a></p>
+  </section>
+  <section id="lien-invalide" data-screen hidden><h1 tabindex="-1">Ce lien n’est plus valide</h1><div class="feedback error"><p>Il a peut-être expiré ou déjà été utilisé. Demandez un nouveau lien.</p></div><a class="button" href="#recuperation">Demander un nouveau lien</a></section>
+
+  <section id="compte" data-screen hidden>
+    <h1 tabindex="-1">Mon compte</h1><p>Modifiez vos informations. Le mot de passe actuel est nécessaire pour enregistrer.</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Modification simulée : aucun compte modifié.">
+      <div class="fields two"><label class="field" for="compte-prenom">Prénom<input id="compte-prenom" value="Camille" autocomplete="given-name" required></label><label class="field" for="compte-nom">Nom<input id="compte-nom" value="Martin" autocomplete="family-name" required></label></div>
+      <label class="field" for="compte-mail">Adresse mail<input id="compte-mail" type="email" value="camille@example.test" autocomplete="email" required></label>
+      <label class="field" for="compte-mdp">Mot de passe actuel<input id="compte-mdp" type="password" autocomplete="current-password" required></label>
+      <label class="field" for="compte-nouveau">Nouveau mot de passe <span class="hint">Facultatif : laissez vide pour le conserver.</span><input id="compte-nouveau" type="password" autocomplete="new-password"></label>
+      <div><button class="button" type="submit">Enregistrer les modifications</button></div>
+    </form></div>
+    <div class="panel"><h2>Historique de connexion</h2><p>Les dix dernières connexions.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Historique de connexion fictif"><table><caption>Exemple de connexion</caption><thead><tr><th scope="col">Date</th><th scope="col">Adresse IP</th></tr></thead><tbody><tr><td>19/12/2026 à 10 h 00</td><td>192.0.2.1</td></tr></tbody></table></div></div>
+  </section>
+
+  <section id="creer-liste" data-screen hidden>
+    <a class="back" href="eclat-essentiel.html">← Retour à mes listes</a><h1 tabindex="-1">Créer une liste</h1><p>Donnez un nom à votre liste et choisissez qui pourra y accéder.</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Création simulée : aucune liste créée.">
+      <label class="field" for="liste-nom">Nom de la liste<input id="liste-nom" required></label>
+      <label class="field" for="liste-visibilite">Visibilité<select id="liste-visibilite"><option>Privé</option><option>Limité</option><option>Public</option></select></label>
+      <div class="actions"><button class="button" type="submit">Créer la liste</button><a class="button secondary" href="eclat-essentiel.html">Annuler</a></div>
+    </form></div><p><a href="#creer-duo">Créer une liste en duo</a> · <a href="#partage">Comprendre le partage</a></p>
+  </section>
+  <section id="creer-duo" data-screen hidden>
+    <a class="back" href="#creer-liste">← Retour à la création</a><h1 tabindex="-1">Créer une liste en duo</h1><p>Choisissez le compte copropriétaire parmi les comptes proposés.</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Création en duo simulée : aucune liste créée.">
+      <label class="field" for="duo-nom">Nom de la liste<input id="duo-nom" required></label><label class="field" for="duo-visibilite">Visibilité<select id="duo-visibilite"><option>Privé</option><option>Limité</option><option>Public</option></select></label><label class="field" for="duo-personne">Copropriétaire<select id="duo-personne" required><option value="">Choisir une personne</option><option>Alex Martin — alex@example.test</option></select></label><div class="actions"><button class="button" type="submit">Créer la liste en duo</button><a class="button secondary" href="#creer-liste">Annuler</a></div>
+    </form></div>
+  </section>
+  <section id="modifier-liste" data-screen hidden>
+    <a class="back" href="eclat-essentiel.html">← Retour à la liste</a><h1 tabindex="-1">Modifier la liste</h1><p>Anniversaire de Camille</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Modification simulée : aucune liste modifiée.">
+      <label class="field" for="mod-liste-nom">Nom de la liste<input id="mod-liste-nom" value="Anniversaire de Camille" required></label><label class="field" for="mod-liste-vis">Visibilité<select id="mod-liste-vis"><option>Privé</option><option selected>Limité</option><option>Public</option></select></label>
+      <div class="actions"><button class="button" type="submit">Enregistrer</button><a class="button secondary" href="eclat-essentiel.html">Annuler</a><button class="button danger" type="button" data-confirm>Supprimer la liste</button></div>
+    </form></div><a href="#partage">Gérer les personnes autorisées</a>
+  </section>
+  <section id="partage" data-screen hidden>
+    <a class="back" href="#modifier-liste">← Retour à la liste</a><h1 tabindex="-1">Partager la liste</h1><p>Anniversaire de Camille · Visibilité limitée</p>
+    <div class="panel"><h2>Comprendre la visibilité</h2><ul><li><strong>Privé :</strong> accès réservé aux propriétaires.</li><li><strong>Limité :</strong> accès aux personnes autorisées.</li><li><strong>Public :</strong> accès par lien, avec compte et étape d’accès ; ce n’est pas un accès anonyme.</li></ul><p>Les administrateurs ont un accès par défaut aux listes limitées ou publiques. Le lecteur consulte et réserve ; le modérateur ajoute et modifie aussi des idées, sans gérer la liste.</p></div>
+    <div class="panel"><h2>Personnes autorisées</h2><form data-demo-form data-result="Ajout simulé : aucun accès accordé."><label class="field" for="partage-mail">Adresse mail de la personne<input id="partage-mail" type="email" autocomplete="email" required></label><div><button class="button" type="submit">Ajouter</button></div></form>
+      <div class="card"><h3>alex@example.test</h3><p>Accès accordé le 19/12/2026 · Exemple fictif</p><form data-demo-form data-result="Rôle simulé : aucun droit modifié."><label class="field" for="partage-role">Rôle d’Alex<select id="partage-role"><option>Lecteur</option><option>Modérateur</option></select></label><div class="actions"><button class="button secondary" type="submit">Enregistrer le rôle</button><button class="button danger" type="button" data-confirm>Retirer l’accès</button></div></form></div>
+    </div>
+  </section>
+  <section id="acces-public" data-screen hidden><h1 tabindex="-1">Accéder à cette liste</h1><div class="panel form-panel"><p>Vous êtes connecté. Confirmez pour accéder à la liste partagée par lien.</p><button class="button" type="button" data-notice="Accès simulé : aucune autorisation créée.">Accéder à la liste</button></div></section>
+
+  <section id="creer-idee" data-screen hidden>
+    <a class="back" href="eclat-essentiel.html">← Retour à la liste</a><h1 tabindex="-1">Ajouter une idée</h1><p>Seul le nom est obligatoire.</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Ajout simulé : aucune idée créée.">
+      <label class="field" for="idee-nom">Nom de l’idée<input id="idee-nom" required></label><label class="field" for="idee-prix">Prix <span class="hint">Facultatif</span><input id="idee-prix" inputmode="decimal"></label><label class="field" for="idee-commentaire">Commentaire <span class="hint">Facultatif</span><input id="idee-commentaire"></label><label class="field" for="idee-lien">Lien <span class="hint">Facultatif</span><input id="idee-lien" type="url" autocomplete="url"></label><label class="check"><input type="checkbox"> J’ai déjà acheté cette idée</label><div class="actions"><button class="button" type="submit">Ajouter l’idée</button><a class="button secondary" href="eclat-essentiel.html">Annuler</a></div>
+    </form></div>
+  </section>
+  <section id="modifier-idee" data-screen hidden>
+    <a class="back" href="eclat-essentiel.html">← Retour à la liste</a><h1 tabindex="-1">Modifier une idée</h1><p>Vue du propriétaire : les réservations ne sont pas affichées.</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Modification simulée : aucune idée modifiée.">
+      <label class="field" for="mod-idee-nom">Nom de l’idée<input id="mod-idee-nom" value="Un beau livre de cuisine" required></label><label class="field" for="mod-idee-prix">Prix<input id="mod-idee-prix" value="25 €"></label><label class="field" for="mod-idee-commentaire">Commentaire<input id="mod-idee-commentaire" value="Des recettes à essayer ensemble."></label><label class="field" for="mod-idee-lien">Lien<input id="mod-idee-lien" type="url"></label><label class="check"><input type="checkbox"> J’ai déjà acheté cette idée</label><div class="actions"><button class="button" type="submit">Enregistrer</button><a class="button secondary" href="eclat-essentiel.html">Annuler</a><button class="button danger" type="button" data-confirm>Supprimer l’idée</button></div>
+    </form></div><p><a href="#idee-moderateur">Voir la vue du modérateur</a></p>
+  </section>
+  <section id="idee-moderateur" data-screen hidden>
+    <a class="back" href="eclat-essentiel.html">← Retour à la liste</a><h1 tabindex="-1">Modifier une idée</h1><p>Vue du modérateur : vous pouvez gérer votre réservation ici, mais pas supprimer l’idée.</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Modification et réservation simulées : aucun changement enregistré.">
+      <label class="field" for="moderateur-nom">Nom de l’idée<input id="moderateur-nom" value="Un beau livre de cuisine" required></label><label class="field" for="moderateur-prix">Prix<input id="moderateur-prix" value="25 €"></label><label class="field" for="moderateur-commentaire">Commentaire<input id="moderateur-commentaire" value="Des recettes à essayer ensemble."></label><label class="field" for="moderateur-lien">Lien<input id="moderateur-lien" type="url"></label><label class="check"><input type="checkbox"> Je réserve cette idée</label><p class="hint">Si une autre personne a réservé l’idée ou si elle est déjà achetée, la réservation n’est pas disponible.</p><div class="actions"><button class="button" type="submit">Enregistrer</button><a class="button secondary" href="eclat-essentiel.html">Annuler</a></div>
+    </form></div><div class="panel"><h2>Autres états de réservation</h2><label class="check"><input type="checkbox" checked disabled> Déjà réservé par une autre personne</label><label class="check"><input type="checkbox" checked disabled> Déjà acheté par le propriétaire</label></div>
+  </section>
+
+  <section id="administration" data-screen hidden>
+    <h1 tabindex="-1">Administration</h1><p>Créer une notification pour les comptes sélectionnés.</p>
+    <div class="panel form-panel"><form data-demo-form data-result="Envoi simulé : aucune notification ni aucun mail envoyé.">
+      <label class="field" for="admin-titre">Titre<input id="admin-titre" required></label><label class="field" for="admin-destinataires">Destinataires <span class="hint">Sélectionnez un ou plusieurs comptes.</span><select id="admin-destinataires" multiple required size="3"><option>Camille Martin — camille@example.test</option><option>Alex Martin — alex@example.test</option><option>Louise Bernard — louise@example.test</option></select></label><label class="field" for="admin-message">Message<textarea id="admin-message" required></textarea></label><div><button class="button" type="submit">Créer et envoyer</button></div>
+    </form></div>
+  </section>
+  <section id="notifications" data-screen hidden><h1 tabindex="-1">Notifications</h1><p>Exemple de notification dans le flux. Sa fermeture est simulée.</p><div id="notification-exemple" class="panel"><h2>Bienvenue !</h2><p>Votre espace de listes est prêt. Ceci est un message fictif.</p><p class="muted">19/12/2026 à 10 h 00</p><button class="button secondary" type="button" id="fermer-notification">Fermer cette notification</button></div><div id="notifications-vides" class="panel" hidden><h2>Aucune notification</h2><p>Vous êtes à jour.</p><button class="button secondary" type="button" id="restaurer-notification">Réafficher l’exemple</button></div></section>
+  <section id="impression" data-screen hidden>
+    <div class="no-print"><a class="back" href="eclat-essentiel.html">← Retour à la liste</a><p>Aperçu fictif. La version imprimée masque les commandes et la navigation.</p><button class="button" type="button" id="imprimer">Imprimer cet aperçu</button></div>
+    <h1 tabindex="-1">Anniversaire de Camille</h1><p>Liste fictive · Propriétaire : Camille</p><div class="table-wrap" tabindex="0" role="region" aria-label="Aperçu de la liste à imprimer"><table><caption>Idées cadeaux</caption><thead><tr><th scope="col">Nom</th><th scope="col">Commentaire</th><th scope="col">Prix</th><th scope="col">Informations</th></tr></thead><tbody><tr><td>Un beau livre de cuisine</td><td>Des recettes à essayer ensemble</td><td>25 €</td><td>—</td></tr><tr><td>Un jeu de société</td><td>À partager en famille</td><td>30 €</td><td>Acheté par le propriétaire</td></tr></tbody></table></div>
+  </section>
+
+  <section id="accessibilite" data-screen hidden><h1 tabindex="-1">Déclaration d’accessibilité</h1><div class="panel"><p>Maquette de présentation : le contenu de la déclaration en vigueur doit être repris et vérifié avant intégration. Aucune conformité de cette maquette n’est revendiquée.</p><h2>État de conformité</h2><p>À renseigner à partir d’un audit valide.</p><h2>Retour d’information et contact</h2><p>Prévoir les coordonnées et la procédure de contact actuelles.</p><h2>Voies de recours</h2><p>Reprendre les informations légales en vigueur.</p></div></section>
+  <section id="cgu" data-screen hidden><h1 tabindex="-1">Conditions générales d’utilisation</h1><div class="panel"><p>Maquette de mise en page. Le texte en vigueur doit être repris sans modification juridique implicite.</p><nav aria-label="Sommaire des conditions"><ul><li>Compte et sécurité</li><li>Listes et partage</li><li>Idées et réservations</li><li>Utilisation du service</li><li>Données personnelles</li><li>Modifications</li></ul></nav></div></section>
+  <section id="mentions" data-screen hidden><h1 tabindex="-1">Mentions légales</h1><div class="panel"><p>Maquette de mise en page. Le texte en vigueur et les coordonnées doivent être vérifiés avant intégration.</p><h2>Éditeur du site</h2><p>Contenu légal à reprendre.</p><h2>Hébergeur</h2><p>Contenu légal à reprendre.</p><h2>Données personnelles</h2><p>Contenu légal à reprendre.</p><h2>Contenus et liens</h2><p>Contenu légal à reprendre.</p></div></section>
+  <section id="plan" data-screen hidden><h1 tabindex="-1">Plan du site</h1><div class="panel"><h2>Pages publiques</h2><ul><li><a href="#connexion">Connexion</a></li><li><a href="#inscription">Inscription</a></li><li><a href="#accessibilite">Accessibilité</a></li><li><a href="#cgu">Conditions d’utilisation</a></li><li><a href="#mentions">Mentions légales</a></li></ul><h2>Pages de votre compte</h2><ul><li><a href="eclat-essentiel.html">Mes listes</a></li><li><a href="#compte">Mon compte</a></li><li><a href="#notifications">Notifications</a></li></ul><h2>Administration</h2><p><a href="#administration">Administration</a> · affichée selon les droits dans l’application.</p></div></section>
+  <section id="erreur-401" data-screen hidden><h1 tabindex="-1">Connexion nécessaire</h1><div class="panel"><p>Erreur 401. Vous devez vous connecter pour accéder à cette page.</p><a class="button" href="#connexion">Se connecter</a></div></section>
+  <section id="erreur-403" data-screen hidden><h1 tabindex="-1">Accès refusé</h1><div class="panel"><p>Erreur 403. Vous n’êtes pas autorisé à accéder à cette page.</p><a class="button" href="eclat-essentiel.html">Retour à mes listes</a></div></section>
+  <section id="erreur-404" data-screen hidden><h1 tabindex="-1">Page introuvable</h1><div class="panel"><p>Erreur 404. Cette page n’existe pas ou son adresse a changé.</p><a class="button" href="#accueil">Retour à l’accueil de la maquette</a></div></section>
+</main>
+<footer class="footer"><div class="footer-inner">
+  <div class="footer-split">
+    <div><div class="footer-brand"><svg class="footer-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 14h18v12H7zM6 10h20v4H6zM16 10v16M16 10C7 10 8 3 12 4c2 0 4 3 4 6zm0 0c9 0 8-7 4-6-2 0-4 3-4 6z" fill="none" stroke="#762449" stroke-width="2" stroke-linejoin="round"/></svg><strong>Listes d’idées cadeau</strong></div><p>Matthieu Devilliers · Copyright © 2020–2026<br><a href="mailto:webmaster@matthieudevilliers.fr">webmaster@matthieudevilliers.fr</a></p></div>
+    <div class="footer-links">
+      <nav aria-label="Navigation complémentaire"><h2>Navigation</h2><ul><li><a href="#plan">Plan du site</a></li><li><a href="#accessibilite">Déclaration d’accessibilité</a></li></ul></nav>
+      <nav class="footer-legal" aria-label="Informations légales"><h2>Informations légales</h2><ul><li><a href="#cgu">Conditions générales d’utilisation</a></li><li><a href="#mentions">Mentions légales</a></li></ul></nav>
+    </div>
+  </div>
+  <div class="footer-demo"><p>Maquette fictive · Le lien de contact ouvre votre messagerie.</p><p><a href="#accueil">Sommaire de l’atelier</a> · <a href="eclat-essentiel.html">Référence Éclat essentiel</a></p></div>
+</div></footer>
+<dialog id="confirmation" aria-labelledby="confirmation-titre" aria-describedby="confirmation-texte"><h2 id="confirmation-titre">Confirmer cette action ?</h2><p id="confirmation-texte">Dans la maquette, aucune suppression ni modification d’accès ne sera effectuée.</p><div class="actions"><button class="button danger" type="button" id="confirmer">Confirmer la simulation</button><button class="button secondary" type="button" id="annuler-confirmation" autofocus>Annuler</button></div></dialog>
+</body>
+</html>

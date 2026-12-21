@@ -1,8 +1,58 @@
 # Backlog de modernisation PHP
 
+**Sous-phase 5.6 — validée localement le 20 décembre 2026 :** revue des sous-phases 5.1 à 5.5, harmonisation Éclat essentiel, suite complète Docker et contrôle du texte et du rendu A4 pour les trois rôles. Deux constructions de l'artefact Composer ont donné un contenu identique. [Bilan, preuves et recette utilisateur](../ui-ux/bilan-phase-5.md). Restent ouverts avant publication : arbitrage sur la conservation et le lien de liste exposé, audit RGAA, recette utilisateur et validation sur cible (T13/T14). Phase 6 non engagée.
+
+**Sous-phase 5.5 — validée localement le 19 décembre 2026, avec limites :** administration existante, notifications et pages statiques harmonisées ; suite Docker isolée et artefact Composer vérifiés. L'administration existante ne propose pas de gestion des utilisateurs à moderniser. Lecteurs d'écran, autres navigateurs et cible restent à vérifier ; aucun audit RGAA ni feu vert de publication. [Détails et limites](historique.md#sous-phase-55).
+
+**Sous-phase 5.4 — validée localement le 19 décembre 2026, avec limites :** parcours d'identité et compte harmonisés ; tests ciblés et suite Docker isolée réussis, artefact Composer final construit et comparé. L'autocomplétion réelle, le reCAPTCHA réel, les technologies d'assistance et la cible restent à vérifier. Aucun audit RGAA ni feu vert de publication. [Détails et limites](historique.md#sous-phase-54).
+
+**Sous-phase 5.3 — validée localement le 19 décembre 2026 :** parcours de listes et d'idées, partage, erreurs et confirmations harmonisés ; rôles, clavier, thèmes et responsive vérifiés sur le banc isolé. Suite complète Docker réussie et artefact final comparé aux sources après reconstruction explicitement autorisée. Cette validation ne vaut ni audit RGAA ni autorisation de publication. [Détails et limites](historique.md#sous-phase-53).
+
+**Sous-phase 5.2 — validée localement le 19 décembre 2026 :** cartes d'idées, états et actions adaptés à Éclat essentiel ; impression structurée et confidentialité propriétaire préservée. Suite complète Docker isolée réussie, avec trois rôles sous Chromium, quatre largeurs, contrôle clavier et contrastes ciblés, génération PDF et contrôles MariaDB. Artefact Composer construit une fois et vérifié. Le contenu des PDF n'a pas été extrait ni leur rendu papier évalué ; lecteur d'écran, utilisateurs, autres navigateurs et cible restent à vérifier. Aucun feu vert de publication. [Détails et limites](historique.md#sous-phase-52).
+
+**Sous-phase 5.1 — intégration et validation locale Éclat essentiel (19 décembre 2026) :** fondations CSS partagées, identité cadeau, header/navigation/footer communs et refonte de « Mes listes » intégrés. Routes, sessions, droits, formulaires, liens légaux, thème clair/sombre et pages non modernisées préservés. Suite complète du banc isolé réussie : PHP lint/PHPStan, 91 contrôles sécurité, 21 récupération, 96 Web, MariaDB et scénarios Chromium/HTTPS (dont Mes listes à 390/1440 px, clavier et contraste ≥ 4,5:1). Le test CGI hôte est absent de l'image et demeure `SKIP`. Artefact Composer reconstruit dans Docker; autoload, CSS et les deux SVG présents. Le projet `lic-phase2-dev` redémarré sans réinitialiser ses volumes; sondes HTTPS localhost:8443 et Mailpit 127.0.0.1:8025 OK. Ces validations ne couvrent pas la cible ni la production; aucun déploiement autorisé ou effectué.
+
+**Phase 3 terminée localement, 19 décembre :** Composer/PSR-4, repositories, services et templates couvrent les parcours migrés, administration comprise. Les pages statiques et adaptateurs simples restent volontairement légers. La phase 4 UI/UX peut être préparée localement ; ce n'est pas une autorisation de publication.
+
+**T13 ouvert :** workflow de construction sans FTP préparé localement, avec archives Web et CLI séparées. Exécution CI, configuration, migrations, protection HTTP, installation et retour arrière restent à qualifier. **T14 ouvert :** repository, contrôleur, template et tests de lecture sont réalisés localement ; les droits et données historiques doivent encore être validés en préproduction avec l'artefact de T13. Voir [la procédure de publication V2](../security/plan-remediation.md#publication-v2--prérequis-contrôle-et-retour-arrière).
+
+La [seconde revue de la PR 35](../security/matrice-revue-copilot-pr35.md#seconde-revue--remédiation-locale) ajoute la migration 006 et confie aussi les courriels administratifs au worker. Le chantier reste local ; ne pas assimiler cette remédiation à la qualification de l’hébergement ou à la recette humaine.
+
+**Sous-phase 3.6 — validée localement.** Administration séparée, envois après commit et états de droits préparés hors template ; composants partagés conservés. [Preuves et limites](historique.md#sous-phase-36).
+
+**Sous-phase 3.3 — validée localement le 19 décembre 2026.** Les validations de formulaires sont regroupées dans [RequestValidation](../../src/Http/RequestValidation.php) et réutilisent [Validation](../../src/Support/Validation.php). [ListPermissions](../../src/Security/ListPermissions.php) centralise les rôles de liste, les décisions PHP et les prédicats SQL communs. Les vérifications propres à chaque lecture ou écriture restent dans SQL, sans déplacer ni supprimer les transactions, verrous ou contrôles d'état actif. Sessions et CSRF reçoivent leurs données à la frontière HTTP ; le PDO reste créé par le bootstrap et injecté dans les repositories et services. Le courrier conserve son transport injecté, son envoi synchrone après validation des écritures et ses règles de copie. Aucun changement de schéma ni de mécanisme de livraison du courrier.
+
+**Preuves :** syntaxe et PHPStan ; 91 scénarios sécurité, 21 récupération, 66 Web et 7 requêtes CGI sur l'hôte ; suite complète dans le banc MariaDB/Chromium HTTPS/Mailpit. Le recouvrement historique des rôles propriétaire/modérateur et lecteur est vérifié sur MariaDB : seul le lecteur sans rôle prioritaire peut réserver. Artefact Composer vérifié par contenu et chargement PSR-4 (23 modules). Voir l'[historique](historique.md). Cette validation ne vaut pas feu vert de publication.
+
+**Sous-phase 3.4 — validée localement, page « Mes listes » uniquement.** La [route](../../pages/listes/index.php) utilise désormais un [contrôleur et un template distincts](architecture-cible.md#modèle-de-migration-des-listes). Droits, liens, échappement et affichage des propriétaires vérifiés sur fixtures ; rendu du contenu principal identique avant/après en Chromium HTTPS à 390 et 1440 px. Voir les [preuves de parité](historique.md). Ni généralisation aux autres pages ni modification du workflow.
+
+**Sous-phase 3.5a — validée localement.** La [consultation](../../pages/idees/index.php) et l’[impression](../../pages/print-liste/index.php) préparent les données avant le rendu via le [même contrôleur](../../src/Controller/IdeaListController.php). Les pages d’édition sont hors périmètre. Voir les [preuves fonctionnelles, visuelles et d’assemblage](historique.md#sous-phase-35a).
+
+**Sous-phase 3.5b — validée localement.** Les formulaires de [liste](../../pages/modif-listes/index.php) et d'[idée](../../pages/modif-idees/index.php) utilisent chacun un contrôleur et un template distincts. Les validations, autorisations, services et transactions restent inchangés. Voir les [preuves et limites](historique.md#sous-phase-35b). T13 et T14 restent ouverts.
+
+**Sous-phase 3.5c — validée localement.** Les routes de connexion, inscription, compte et récupération conservent leurs décisions HTTP et leurs services ; leurs templates sont séparés. Les lectures du compte sont préparées par [ProfileController](../../src/Controller/ProfileController.php). Voir les [preuves et limites](historique.md#sous-phase-35c). T13 et T14 restent ouverts.
+
+**Phase 2, 18 décembre :** le [banc isolé et son journal](../security/environnement-phase-2.md) remplacent le blocage « pas de moteur local ». Ne pas confondre preuve sur fixtures et validation d'hébergement. Pour chaque extraction de phase 3, conserver les tests de contrôleurs et ajouter un parcours sur le moteur pour la règle extraite.
+
 **Établi le 3 novembre 2026** à partir de l’[audit](audit.md) de `develop` au commit `614eb9c`. Ce backlog est une proposition : aucun ticket ne constitue une autorisation de modification du code. Les dépendances sont des conditions techniques ou de décision ; les éléments P0 peuvent être préparés en parallèle, mais chaque implémentation reste un incrément séparé à valider.
 
 ## Lecture et suivi
+
+### État du 18 décembre 2026 — phase 1 sur develop
+
+Le [bilan de phase 1](../security/verification-phase-1-2026-12-18.md) fait foi pour le code local après `5e55ec0`. Les fiches et états précédents restent historiques. **Aucune validation distante.**
+
+| Tickets | Preuve locale | Critère restant avant clôture |
+| --- | --- | --- |
+| T0 / T7 | Pas de purge ni restauration dans cet incrément. | Restauration isolée démontrée ; inventaire serveur et retrait des anciens cron et fichiers. |
+| T1 / T9 | Authentification historique, rôles, session liée au hachage, inscription et profil transactionnels, contrôles CGI. | Tester schéma, collisions concurrentes et reconnexion des anciennes sessions sur la cible isolée. |
+| T2 / T3 / T4 / T5 / T11 | Droits sous verrou, création corrigée, réservations masquées et notifications après validation des écritures. | Deux connexions MariaDB, conflits et rollback réels ; comparer les droits et liens historiques en préproduction. |
+| T6 | 21 scénarios simulés, invalidation sur changement d’identité, une seule consommation attendue. | Migration vérifiée, concurrence, anciennes demandes, CAPTCHA et courrier isolés. |
+| T8 / R8 | Configuration privée et contrôle statique du workflow, sans changement de publication. | Installer et tester les paramètres, coordonner la rotation, imposer artefact minimal, revue, transport chiffré vérifié et repli. |
+| T10 / T12 | Premier accès public sans écriture GET, CSRF, AJAX, contrôles du rendu normal et imprimé. | Recette navigateur avec et sans JS, TLS, Apache, contrôle des journaux et revue des autres contextes de sortie. |
+| T13 à T16 | Hors de cette stabilisation. Autre branche non intégrée. | Comparer les contrats de configuration et les tests avant tout travail ultérieur ; ne pas importer les changements graphiques par inadvertance. |
+
+### Vérifications précédentes
 
 **Vérification du 4 novembre 2026 :** voir le [bilan ticket par ticket](../security/verification-backlog-2026-11-04.md). Les correctifs locaux sont présents, mais toutes les tâches ne sont pas clôturées : T0/T8 restent à valider côté infrastructure et T6 exige encore migration et tests isolés. Reliquats T1 et T4 corrigés ; T2/T11 complétés par transactions, verrouillage et droits administrateurs sans doublons. Les scénarios avec PDO factice ne remplacent pas les tests MariaDB.
 
@@ -149,3 +199,32 @@
 - **Description :** définir séparément archivage métier, images, signalement, PWA et Web Push, sans groupes familiaux. **P2 · M.**
 - **Dépendances :** décisions produit, stockage, conservation et capacités LWS.
 - **Acceptation / tests :** critères fonctionnels et sécurité propres, stratégie de données, règles de confidentialité, conditions de déploiement et retour arrière documentés avant développement.
+
+
+## Suivi lot 1 audit V2
+
+A02, A03, A07 et A13 : corrections locales du lot 1, avec migration 002 obligatoire avant activation sur cible. Voir [choix, migrations, retour arriere et preuves](../security/remediation-lot-1.md). Les constats et preuves historiques ci-dessus restent ceux de leur reference, pas les comportements attendus apres ce lot. Les comptes de format inconnu conservent leur compatibilite sans rehash ambigu ; leur transition exige un changement explicite du secret.
+
+Aucune modification de base reelle, du workflow, aucun commit, push ou deploiement. T13/T14 et les autres anomalies restent ouverts selon leurs criteres propres ; la validation de cible et le NO GO de publication ne sont pas leves.
+
+
+## Lot 2 de remédiation — 20 décembre 2026
+
+A09/A10/A11/A12 traitées localement ; voir [décisions, migration, reprise et limites](../security/remediation-lot-2.md).
+Migration 003 requise avant activation. Aucune opération réelle, aucun commit/push/déploiement ni changement du workflow.
+Les corrections du lot 1 sont conservées. T13/T14 et le NO GO de publication restent ouverts selon leurs critères de cible.
+
+
+## Lot 3 — 20 décembre 2026 : A08 et A04
+
+- **A08** : annuaire duo supprimé, copropriétaire par adresse exacte, partage sans retour d'existence spécifique, droits affichés sans emails, quotas compte/source. Administration légitime conservée avec ses contrôles. Migration 004 requise avant activation.
+- **A04** : étude de conservation livrée ; arbitrage humain et incohérence des mentions légales **toujours ouverts**. Aucune purge et aucun engagement public modifiés.
+- Voir [décisions, limites, migration et validation](../security/remediation-lot-3.md). Lots précédents préservés ; T13/T14 et NO GO de publication inchangés. Aucun accès production, commit, push ni déploiement, aucun changement de workflow.
+
+## Lot 4 — A04 : conservation et effacement
+
+- Durées arbitrées, mécanismes et mentions légales révisés localement. Voir la
+  [politique](../security/conservation-donnees.md) et le [bilan](../security/remediation-lot-4.md).
+- Reste ouvert sur cible : migration 005, simulation de volumétrie, planification
+  supervisée, rotation des journaux, offre LWS et preuve de reprise sans
+  résurrection. Recette humaine non exécutée. T13/T14 et NO GO publication maintenus.

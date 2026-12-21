@@ -23,11 +23,11 @@ This project is a server-rendered PHP monolith. Most work occurs in page files u
 - Preserve soft-delete checks with `AND deleted_to IS NULL` unless a feature explicitly changes deletion semantics.
 - Respect the authorization rules stored in `lic_autorisation` (`id_compte`, `id_liste`, `type`).
 - Preserve app-specific behavior such as public/limited/private list access and owner/moderator roles.
-- Use absolute URLs for redirects and links unless the project deliberately migrates to a new routing model.
+- Follow the existing URL conventions in the affected file; do not normalize URLs across the site without a request.
 
 ## Editing guidance
 
-- Keep changes scoped to the current page or widget; do not introduce framework patterns or new service layers.
+- For phase 3, extract focused responsibilities into PSR-4 modules when covered by characterization tests; keep existing routes and avoid framework-wide rewrites.
 - Match the surrounding code style instead of creating new abstractions.
 - For list and idea pages, verify both the DB query and the permission logic before changing behavior.
 - If a route, link, or authorization rule changes, update the related screens in the same patch.

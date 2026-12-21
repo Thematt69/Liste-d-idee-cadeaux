@@ -24,7 +24,7 @@ description: "Use when editing PHP pages, SQL queries, or transactional database
 ## Transaction guidance
 
 - A transaction must cover the full logical action, especially for related edits across several tables.
-- Always roll back on failure and log or surface the error clearly.
+- Always roll back on failure and log or surface the error clearly without exposing sensitive data.
 - Do not leave partially updated state behind if a DB write fails.
 - Keep the transaction boundaries small and aligned with the page’s existing behavior.
 
