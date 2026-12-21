@@ -58,7 +58,7 @@ Contrôles obligatoires proposés : `php -l` sur fichiers concernés puis tous l
 
 ## Déploiement et retour arrière
 
-Le workflow actuel synchronise vers le serveur après push sur `main` ou déclenchement manuel. Il ne montre pas de tests ni de construction Composer préalable. Une synchronisation FTP fichier par fichier n’est pas supposée atomique.
+Le workflow historique synchronisait vers le serveur après push sur `main` ou déclenchement manuel, sans construction Composer. La [préparation V2](../security/plan-remediation.md#publication-v2--prérequis-contrôle-et-retour-arrière) retire la synchronisation et produit deux archives appariées. Une future bascule doit être qualifiée et autorisée séparément.
 
 1. Construire en CI, à partir du commit et du futur `composer.lock`, un artefact ne contenant que les fichiers nécessaires ; utiliser `composer install --no-dev --optimize-autoloader` lorsque Composer sera introduit. Voir la [documentation Composer](https://getcomposer.org/doc/03-cli.md).
 2. Vérifier version et extensions effectives, FTPS et certificat, refus d’accès aux chemins privés, compatibilité des routes et emplacement des secrets.

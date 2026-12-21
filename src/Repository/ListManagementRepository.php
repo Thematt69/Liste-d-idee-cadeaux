@@ -99,7 +99,7 @@ final class ListManagementRepository
     {
         $statement = $this->prepare('UPDATE lic_liste SET nom = ?, partage = ? WHERE id = ? AND deleted_to IS NULL');
         try {
-            $statement->execute([$name, $visibility, $listId]);
+            $statement->execute([htmlentities($name), $visibility, $listId]);
         } finally {
             $statement->closeCursor();
         }

@@ -1,6 +1,6 @@
 # Architecture cible : PHP natif structuré
 
-**État local — phase 3 terminée.** Composer fournit l'autoload `App\`. Les routes existantes utilisent des repositories et des services ; le bootstrap PDO, le démarrage des sessions et les composants historiques restent en place. La phase 4 UI/UX peut être préparée localement, sans feu vert de publication : le workflow actuel ne construit pas l'autoload.
+**État local — phase 3 terminée.** Composer fournit l'autoload `App\`. Les routes existantes utilisent des repositories et des services ; le bootstrap PDO, le démarrage des sessions et les composants historiques restent en place. Le workflow prépare des archives avec cet autoload, sans publication automatique. La [validation sur cible](../security/plan-remediation.md#publication-v2--prérequis-contrôle-et-retour-arrière) reste nécessaire.
 
 Arborescence effectivement introduite :
 

@@ -12,7 +12,8 @@
   --card-hover: #efb9cb;
   --border: #75475e;
   --shadow: #dfb4c6;
-  --focus: #173a74;
+  --focus-on-light: #173a74;
+  --focus: var(--focus-on-light);
   --bs-body-color: var(--ink);
   --bs-body-color-rgb: 50, 34, 50;
   --bs-body-bg: var(--paper);
@@ -49,6 +50,7 @@
 
 [data-bs-theme="dark"] {
   color-scheme: dark;
+  --focus: #9fc2ff;
   --bs-body-color: #dee3e6;
   --bs-body-color-rgb: 222, 227, 230;
   --bs-body-bg: #0f1416;
@@ -131,6 +133,7 @@ a { text-underline-offset: .18em; }
 .list-card-title { text-decoration: underline; font-weight: 750; font-size: 1.15rem; }
 .list-card-owners { color: var(--muted); font-size: .95rem; }
 .list-card:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
+[data-bs-theme="dark"] .list-card:focus-within { box-shadow: none; }
 .list-card-link:focus-visible { outline: 0; }
 .lists-empty { color: var(--ink); padding: 2rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; text-align: center; }
 .ideas-page-column { max-width: 1240px; }
@@ -160,6 +163,8 @@ a { text-underline-offset: .18em; }
 .ideas-empty { padding: 2.5rem 1.5rem; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; text-align: center; }
 .ideas-empty h2 { font-size: 1.35rem; font-weight: 750; }
 .print-list { color: #322232; background: #fff; }
+/* These panels keep a light background in both themes. */
+.ideas-page-heading, .idea-card, .print-list { --focus: var(--focus-on-light); }
 .print-list h1 { font-size: 1.8rem; }
 .print-list .print-heading { padding: 1.5rem 0; }
 .print-list .print-heading h1 { margin: 0; }
@@ -171,7 +176,7 @@ a { text-underline-offset: .18em; }
 @media (max-width: 480px) { .lists-page-heading { align-items: stretch; flex-direction: column; } .lists-actions { flex-direction: column; } .lists-actions .btn { width: 100%; } .lists-grid { grid-template-columns: 1fr; } .site-footer-layout, .site-footer-links { grid-template-columns: 1fr; } }
 @media (min-width: 481px) and (max-width: 750px) { .lists-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .list-card:hover { transform: none; } *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
-@media (forced-colors: active) { .list-card, .idea-card, .btn { border: 1px solid ButtonText; } .list-card:focus-within, :focus-visible { outline: 3px solid Highlight; } }
+@media (forced-colors: active) { .list-card, .idea-card, .btn { border: 1px solid ButtonText; } .list-card:focus-within, .idea-actions .btn:focus-visible, :focus-visible { outline: 3px solid Highlight; } }
 
 .management-page { max-width: 1160px; }
 .management-page h1 { font-size: clamp(1.7rem, 3vw, 2.25rem); font-weight: 750; }
@@ -196,7 +201,6 @@ a { text-underline-offset: .18em; }
 .management-confirm .btn-outline-secondary { --bs-btn-color: #762449; --bs-btn-border-color: #762449; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #762449; --bs-btn-hover-border-color: #762449; transition: none; }
 .management-confirm .btn-danger { --bs-btn-color: #fff; --bs-btn-bg: #8a1f2c; --bs-btn-border-color: #8a1f2c; --bs-btn-hover-bg: #661722; --bs-btn-hover-border-color: #661722; }
 [data-bs-theme="dark"] .management-confirm .btn-outline-secondary { --bs-btn-color: #f6c6d9; --bs-btn-border-color: #f6c6d9; --bs-btn-hover-color: #322232; --bs-btn-hover-bg: #f6c6d9; --bs-btn-hover-border-color: #f6c6d9; }
-[data-bs-theme="dark"] .management-confirm button:focus-visible { outline-color: #9fc2ff; }
 .management-page .form-check { display: flex; align-items: center; gap: .75rem; min-height: 44px; padding-left: 0; }
 .management-page .form-check-input { flex: 0 0 24px; width: 24px; height: 24px; margin: 0; }
 .management-page .form-check-label { padding-block: .5rem; }
@@ -204,7 +208,6 @@ a { text-underline-offset: .18em; }
 .management-page .table th, .management-page .table td { overflow-wrap: anywhere; }
 [data-bs-theme="dark"] .management-page .btn-outline-primary,
 [data-bs-theme="dark"] .management-page .btn-outline-secondary { --bs-btn-color: #f6c6d9; --bs-btn-border-color: #f6c6d9; --bs-btn-hover-color: #322232; --bs-btn-hover-bg: #f6c6d9; --bs-btn-hover-border-color: #f6c6d9; }
-[data-bs-theme="dark"] .management-page :is(a, button, input, select, summary):focus-visible { outline-color: #9fc2ff; }
 @media (max-width: 480px) { .management-page .management-actions { flex-direction: column; } .management-page .management-actions .btn { width: 100%; } }
 @media (min-width: 769px) { .management-page .table-responsive { overflow: visible; } }
 @media (forced-colors: active) { .management-page :is(a, button, input, select, summary):focus-visible { outline-color: Highlight; } }
@@ -448,6 +451,5 @@ main:focus:not(:focus-visible) {
 .notification .notif-close-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 [data-bs-theme="dark"] .notification .btn-outline-primary { --bs-btn-color: #f6c6d9; --bs-btn-border-color: #f6c6d9; --bs-btn-hover-color: #322232; --bs-btn-hover-bg: #f6c6d9; --bs-btn-hover-border-color: #f6c6d9; }
 [data-bs-theme="dark"] .notification .notification-error { color: #ffb4ab; }
-[data-bs-theme="dark"] .notification .notif-close-btn:focus-visible { outline-color: #9fc2ff; }
 @media (prefers-reduced-motion: reduce) { .error-video { display: none; } }
 @media (forced-colors: active) { .notification .notif-close-btn:focus-visible { outline-color: Highlight; } }

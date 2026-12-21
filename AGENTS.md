@@ -36,8 +36,8 @@ Ces règles s'appliquent à tout le dépôt. Garder `AGENTS.md` comme socle comm
 - Utiliser les suites isolées du [README](README.md) ; les tests avec PDO factice ne valident pas le moteur SQL ni la concurrence réelle. Le banc Docker complète ces tests avec MariaDB et un navigateur isolés.
 - Avant de livrer un correctif ou de créer un commit autorisé : relire le diff, lancer `php -l chemin/du/fichier.php` pour chaque fichier PHP modifié, `git diff --check` et les tests pertinents sur données fictives isolées.
 - `php -S localhost:8000` n'est utilisable qu'après vérification de l'isolation SQL et mail et avec HTTPS local ou proxy TLS. L'inclusion de vérification redirige le HTTP vers la production. Ne pas contourner cette protection ; ne jamais lancer l'application avec les accès de production pour un test local.
-- `.github/workflows/deploy.yml` déploie par FTP sur la production après un push sur `main`. Traiter toute modification du déploiement comme une modification de production.
-- Ne pas publier la phase 3 en l'état : le workflow ne construit pas l'autoload Composer. Il faut un artefact complet et une validation préalable de la protection HTTP des fichiers internes.
+- `.github/workflows/deploy.yml` prépare les artefacts Web et CLI avec Composer ; il ne publie rien. Traiter toute réintroduction d'une publication comme une modification de production.
+- Avant toute publication, appliquer les [prérequis V2](docs/security/plan-remediation.md#publication-v2--prérequis-contrôle-et-retour-arrière), notamment la vérification des migrations, de la configuration privée et de la protection HTTP.
 
 ## Sécurité et intégrations
 

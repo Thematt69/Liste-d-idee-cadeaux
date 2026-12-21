@@ -342,3 +342,10 @@ d'effacement et de reprise. Correction du texte de conservation, sans
 garantie d'exécution ou de rotation LWS. [Bilan et preuves](../security/remediation-lot-4.md).
 Pas de migration réelle, d'activation, de modification de workflow, de commit,
 de push ou de déploiement.
+
+## Revue Copilot V2 — PR #35
+
+Douze corrections locales à partir de `a4e55c7` ; voir la
+[matrice et la procédure de publication](../security/plan-remediation.md#matrice-de-la-revue-v2).
+La publication automatique est retirée du workflow préparé localement.
+T13/T14, la recette utilisateur et la validation LWS restent ouverts.

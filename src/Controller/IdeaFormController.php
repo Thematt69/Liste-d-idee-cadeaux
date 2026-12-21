@@ -14,7 +14,7 @@ final class IdeaFormController
             'data' => $data,
             'isOwner' => ListPermissions::isOwner($idea['droit']),
             'reservedByOther' => isset($data['buy_from']) && $data['buy_from'] != $accountId,
-            'reservedByMe' => $data['buy_from'] == $accountId,
+            'reservedByMe' => isset($data['buy_from']) && $data['buy_from'] == $accountId,
         ];
     }
 }

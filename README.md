@@ -2,7 +2,7 @@
 
 [Environnement local de phase 2 : installation, démarrage, comptes fictifs, tests et résultats](docs/security/environnement-phase-2.md).
 
-**Phase 3 terminée localement :** Composer génère l'autoload PSR-4 dans `build/phase3-vendor/`. Les routes et composants historiques restent en place, avec leurs responsabilités documentées. La phase 4 UI/UX peut être préparée localement ; T13 et T14 restent ouverts pour la livraison et la validation sur cible. Le workflow actuel ne construit pas l'autoload : ne pas publier cet état. Voir l'[architecture](docs/architecture/architecture-cible.md) et le [bilan](docs/architecture/historique.md#sous-phase-36).
+**Phase 3 terminée localement :** Composer génère l'autoload PSR-4 dans `build/phase3-vendor/`. Les routes et composants historiques restent en place. Le workflow prépare l'artefact mais ne publie rien ; T13 et T14 restent ouverts pour la [livraison et la validation sur cible](docs/security/plan-remediation.md#publication-v2--prérequis-contrôle-et-retour-arrière).
 
 ## Sécurité et Mises à jour
 

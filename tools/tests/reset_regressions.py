@@ -89,7 +89,12 @@ class ResetStatement extends PDOStatement {
     public function rowCount(): int { return $this->db->affected; }
 }
 function private_configuration() { return array('recaptcha' => array('secret_key' => 'fictional')); }
-function fixture_captcha() { global $fixture; return empty($fixture['bad_captcha']) ? '{"success":true}' : false; }
+function fixture_captcha($options) {
+    global $fixture, $captchaSent;
+    parse_str($options['http']['content'], $parameters);
+    $captchaSent = $parameters['response'];
+    return empty($fixture['bad_captcha']) ? '{"success":true}' : false;
+}
 function envoiMail($to, $subject, $body, $bcc = true) {
     global $bdd, $fixture;
     if ($bdd->inTransaction()) { throw new LogicException('mail_before_commit'); }
@@ -102,7 +107,8 @@ try { require __DIR__ . '/controller.php'; } catch (Throwable $error) { $failure
 ob_end_clean();
 echo json_encode(array('state' => $bdd->state, 'old_valid' => password_verify('old-password', $bdd->state['password']),
     'new_valid' => password_verify('new-password phrase', $bdd->state['password']), 'info' => $info, 'alert' => $alert,
-    'in_transaction' => $bdd->inTransaction(), 'status' => http_response_code(), 'failure' => $failure));
+    'in_transaction' => $bdd->inTransaction(), 'status' => http_response_code(), 'failure' => $failure,
+    'invalid' => $invalide, 'captcha_sent' => $captchaSent ?? null));
 '''
 
 
@@ -113,7 +119,7 @@ def run_checks():
                        if not line.strip().startswith(('include(', 'require_once __DIR__')))
     transport = '@file_get_contents($url, false, stream_context_create($options))'
     assert source.count(transport) == 1
-    source = source.replace(transport, 'fixture_captcha()')
+    source = source.replace(transport, 'fixture_captcha($options)')
     checked = 0
     with tempfile.TemporaryDirectory(prefix='lic-reset-fixture-') as temporary:
         base = Path(temporary)
@@ -151,6 +157,12 @@ def run_checks():
         assert result['old_valid'] and not result['state']['tokens']
         result = case(request, bad_captcha=True)
         assert result['old_valid'] and not result['state']['mail']
+        long_response = 'synthetic+=&opaque-' * 150
+        result = case({**request, 'g-recaptcha-response': long_response})
+        assert result['captcha_sent'] == long_response and result['state']['mail']
+        for invalid_response in ('', '  ', ['not-a-string']):
+            result = case({**request, 'g-recaptcha-response': invalid_response})
+            assert result['captcha_sent'] is None and not result['state']['mail']
         token = raw
         tokens = {hashlib.sha256(token.encode()).hexdigest(): {'valid': True}}
         reset = {'reset': token, 'Mail': 'account@example.invalid', 'MDP': 'new-password phrase'}
@@ -162,13 +174,13 @@ def run_checks():
         for options in ({'tokens': {}}, {'tokens': {next(iter(tokens)): {'valid': False}}},
                         {'tokens': tokens, 'deleted': True}):
             result = case(reset, get={'reset': token}, **options)
-            assert result['old_valid'] and not result['info'] and not result['state']['notifications']
+            assert result['old_valid'] and result['invalid'] and not result['info'] and not result['state']['notifications']
         for invalid in ([], '', 'invalid'):
             result = case({}, get={'reset': invalid}, tokens=tokens)
             assert result['alert'] and result['old_valid']
-        for change in ({'MDP': 'a' * 73}, {'MDP': 'foo\0bar'}, {'Mail': 'other@example.invalid'}, {'reset': 'b' * 64}, {'MDP': []}):
+        for change in ({'MDP': 'court'}, {'MDP': 'a' * 73}, {'MDP': 'foo\0bar'}, {'Mail': 'other@example.invalid'}, {'reset': 'b' * 64}, {'MDP': []}):
             result = case({**reset, **change}, get={'reset': token}, tokens=tokens)
-            assert result['old_valid'] and not result['info']
+            assert result['old_valid'] and not result['invalid'] and not result['info']
         for options in ({'zero_update': True}, {'zero_delete': True}, {'fail_notification': True}):
             result = case(reset, get={'reset': token}, tokens=tokens, **options)
             assert result['old_valid'] and result['state']['tokens'] == tokens

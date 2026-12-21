@@ -3,7 +3,6 @@
 include('../../scripts/session/index.php');
 
 include('../../scripts/verif/index.php');
-include('../../scripts/mail/index.php');
 
 $accountId = require_account($_SESSION['id_compte'] ?? null);
 
@@ -37,17 +36,10 @@ if (!$result) {
     exit();
 }
 $donnee = $result['idea'];
-$destinataire = $result['recipient'];
 if ($ecriture && !$erreurChamps) {
     $lienListe = rawurlencode($donnee['partage']);
-    // Même message pour toutes les actions, avec ou sans réservataire : aucun canal latéral.
+    // Le transport de réservation ne s'exécute que dans le worker CLI.
     $_SESSION['idea_result'] = 'Action enregistrée. Les éventuels courriels sont traités séparément ; les envois non confirmés sont conservés pour reprise ou rapprochement.';
-    if ($result['mailId'] !== null) {
-        try {
-            $mailer = new \App\Service\NotificationMailer(\Closure::fromCallable('envoiMail'), \Closure::fromCallable('safe_output'));
-            (new \App\Service\MailOutbox($bdd))->deliver($result['mailId'], $mailer);
-        } catch (\Throwable $error) { error_log('Courriel conservé pour rapprochement.'); }
-    }
     header('Location: https://family.matthieudevilliers.fr/pages/idees/?liste=' . $lienListe);
     exit();
 }

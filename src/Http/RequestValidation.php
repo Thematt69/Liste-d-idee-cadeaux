@@ -82,7 +82,8 @@ final class RequestValidation
     {
         $actions = ['save', 'delete', 'share_delete', 'share', 'new_droit_auth_id', 'cancel'];
         if ((isset($query['liste']) && !Validation::text($query['liste']))
-            || (isset($post['Nom']) && !Validation::text($post['Nom']))
+            || (isset($post['Nom']) && !isset($post['cancel']) && !isset($post['delete'])
+                && !Validation::text($post['Nom']))
             || count(array_intersect(array_keys($post), $actions)) > 1
             || (isset($post['Nom']) && (isset($post['share']) || isset($post['share_delete']) || isset($post['new_droit_auth_id'])))) {
             return false;

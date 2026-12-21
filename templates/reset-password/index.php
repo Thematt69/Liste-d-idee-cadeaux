@@ -44,7 +44,7 @@
                                 </form>
                             </div>
                         </div>
-                        <?php if ($invalide) { ?><p><a href="https://family.matthieudevilliers.fr/pages/reset-password/">Demander un nouveau lien</a></p><?php } ?>
+                        <?php if ($invalide && !$indisponible) { ?><p><a href="https://family.matthieudevilliers.fr/pages/reset-password/">Demander un nouveau lien</a></p><?php } ?>
                     <?php } elseif (!isset($_GET['reset'])) { ?>
                         <p>Indiquez votre adresse e-mail. Si elle correspond à un compte, nous vous enverrons un lien de réinitialisation.</p>
                         <div class="card management-panel">

@@ -14,7 +14,7 @@
 
 **Phase 3 terminée localement, 19 décembre :** Composer/PSR-4, repositories, services et templates couvrent les parcours migrés, administration comprise. Les pages statiques et adaptateurs simples restent volontairement légers. La phase 4 UI/UX peut être préparée localement ; ce n'est pas une autorisation de publication.
 
-**T13 ouvert :** autoload et artefact Composer vérifiés localement, mais CI et workflow ne construisent pas l'artefact ; compatibilité, protection HTTP, installation et retour arrière restent à vérifier sur la cible. **T14 ouvert :** repository, contrôleur, template et tests de lecture sont réalisés localement ; les droits et données historiques doivent encore être validés en préproduction avec l'artefact de T13.
+**T13 ouvert :** workflow de construction sans FTP préparé localement, avec archives Web et CLI séparées. Exécution CI, configuration, migrations, protection HTTP, installation et retour arrière restent à qualifier. **T14 ouvert :** repository, contrôleur, template et tests de lecture sont réalisés localement ; les droits et données historiques doivent encore être validés en préproduction avec l'artefact de T13. Voir [la procédure de publication V2](../security/plan-remediation.md#publication-v2--prérequis-contrôle-et-retour-arrière).
 
 **Sous-phase 3.6 — validée localement.** Administration séparée, envois après commit et états de droits préparés hors template ; composants partagés conservés. [Preuves et limites](historique.md#sous-phase-36).
 

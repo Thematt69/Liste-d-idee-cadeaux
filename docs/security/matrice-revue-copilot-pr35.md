@@ -1,0 +1,33 @@
+# Revue Copilot V2 — matrice de remédiation PR 35
+
+Contexte : dépôt Thematt69/Liste-d-idee-cadeaux ; branche locale v2/modernisation-php ; base examinée a4e55c7f0407680ef21077463f9b4352e076406c. Le diff relu est non commité. Les 12 commentaires de la revue sont analysés ci-dessous. La validation est locale et ne vaut pas autorisation de publication.
+
+Source détaillée : [suivi de remédiation](plan-remediation.md#matrice-de-la-revue-v2). Les fils GitHub n'ont pas été résolus.
+
+| ID | Priorité et pertinence | Cause et impact | Correction et régression vérifiée |
+|---|---|---|---|
+| C01 | Haute, confirmée | FTP synchronisait le checkout sans l'autoload exigé ; les routes dépendantes tombaient en panne. | Retrait du FTP. Construction PHP 8.2/Composer depuis le lock, archive Web et archive CLI de même révision, sommes et procédures ci-dessous. |
+| C02 | Haute, confirmée | La file transmettait à l'adresse historique sans vérifier le compte ; une adresse réattribuée pouvait recevoir un message privé. | Comparaison stricte des adresses décodées une fois, compte actif verrouillé en lecture pendant la remise, sinon `uncertain`. Fixtures : adresse changée, casse différente, équivalence HTML, compte supprimé et ligne sans identifiant. |
+| C03 | Haute, confirmée | Une erreur PHP/PDO non interceptée pouvait apparaître dans les sorties planifiées. | CLI seul, diagnostics PHP sensibles désactivés et code 1 avec message fixe. Tests d'échec à l'amorçage, en configuration, connexion et traitement. |
+| C04 | Moyenne, confirmée | Le contour sombre `#173a74` héritait du thème clair (1,67:1 sur `#0f1416`). | Jeton `#9fc2ff` sur les fonds sombres (10,28:1 sur le fond principal), bleu foncé sur les panneaux d'idées clairs. Tabulation, fonds adjacents et couleurs forcées en Chromium. |
+| C05 | Moyenne, confirmée | La requête du propriétaire attendait le transport seulement en cas de réservation. | Courriel et éventuelle notification interne toujours atomiques avec l'écriture ; aucun transport de réservation dans la route, aucune adresse ni identifiant de réservataire retournés au propriétaire. Tests HTTP/CLI séparés avec Mailpit. |
+| C06 | Moyenne, confirmée | L'échec d'une saisie était assimilé à un jeton expiré. | Revalider le lien indépendamment ; saisie corrigeable sans désactiver le formulaire, nouveau lien seulement si réellement invalide. Tests de saisie corrigée et de rejeu. |
+| C07 | Moyenne, confirmée | La longueur d'un champ SQL encodé était imposée à un jeton opaque. | Chaîne non vide, non réécrite, transmise à la vérification Google ; test du corps envoyé avec un jeton long fictif. |
+| C08 | Moyenne, confirmée | Le nom vide restait soumis pour annuler ou supprimer malgré `formnovalidate`. | Ignorer le nom uniquement pour ces actions ; conflits, droits et cible préservés. Annulation et suppression confirmée avec formulaire vide en navigateur. |
+| C09 | Moyenne, confirmée | L'édition stockait le nom brut contrairement à la création ; `&copy;` littéral était transformé à l'affichage. | Même encodage en création et édition. Aller-retour de l'entité littérale en navigateur. |
+| C10 | Moyenne, confirmée | Une mise à jour sans ligne affectée rejetait aussi une notification déjà lue. | Acquittement idempotent pour le propriétaire, date de première lecture inchangée et rejet des lignes supprimées, manquantes ou étrangères ; tests MariaDB. |
+| C11 | Moyenne, confirmée | Deux administrateurs verrouillaient d'abord chacun leur compte, puis les destinataires dans un ordre potentiellement conflictuel. | Rejouer au plus deux fois la transaction intégrale sur l'erreur MariaDB 1213/40001, même jeton, aucun transport avant commit. Tests de rejeu et d'épuisement, protection de soumission concurrente conservée. |
+| C12 | Moyenne, confirmée | Les mêmes premières lignes refusées occupaient tous les lots. | Trier par tentatives puis identifiant, sans modifier la limite ni la fenêtre de sept jours ; test du passage d'une ligne non tentée devant une ligne refusée. |
+
+## Validation finale
+
+- Banc Docker isolé : 92 scénarios de contrôleurs sécurité, 5 scénarios d'échecs CLI, 26 de récupération et 125 scénarios Web réussis ; 0 échec ; 1 contrôle CGI ignoré dans l'image faute de php-cgi.
+- Hôte : les mêmes 248 scénarios et les 7 requêtes CGI ont réussi, soit 255 cas numérotés distincts ; 0 échec et 0 cas ignoré dans ces suites. Les 5 échecs CLI sont des échecs simulés vérifiés avec succès.
+- Contrôle CGI supplémentaire du worker : 1 réussite (refus HTTP 404), 0 échec. Soit 256 contrôles individuels comptabilisés au total sur l'hôte, sans compter deux fois la réexécution Docker.
+- Le banc Docker complet, exécuté avant l'ajout de deux scénarios ciblés, a réussi PHPStan, MariaDB et Chromium/HTTPS avec Mailpit. Les nouveaux scénarios ont ensuite réussi dans un autre environnement MariaDB isolé : changement d'adresse et suppression logique bloqués pendant le transport ; échec d'écriture après acceptation laissant sending et empêchant une reprise. La suite MariaDB ciblée n'émet pas de compteur de cas ; ne pas lui attribuer un total non mesuré.
+- 14 fichiers PHP modifiés contrôlés par php -l : 14 réussis, 0 échec. git diff --check : réussi.
+- Les précédents échecs de tests ont été corrigés puis rejoués : assertion des événements admin devenue obsolète ; fixture de sécurité supposant encore un envoi synchrone ; contraste du focus sombre au contact de l'ombre ; fixture de priorité de file polluée par des messages antérieurs. Aucun n'échoue dans les vérifications finales.
+- Composer sous PHP 8.2.35 : artefact construit hors réseau ; 100 fichiers applicatifs suivis présents et identiques octet pour octet ; archives Web et CLI distinctes de 173 et 74 entrées, mêmes build et src, sommes vérifiées. Ces archives de travail ne correspondent pas à un commit publié ni à une exécution GitHub Actions. L'audit en ligne des dépendances n'a pas été effectué.
+- Le transport est absent de la requête HTTP du propriétaire. La file conserve néanmoins ses écritures métier conditionnelles ; l'égalité absolue des durées SQL ne peut être garantie. Un transport déjà accepté ne peut pas être retiré du relais.
+- La concurrence entre administrateurs a été exercée sur MariaDB et la reprise sur 1213/40001 simulée ; l'apparition d'un interblocage réel précis n'a pas été forcée de façon déterministe.
+- Validation de la cible LWS, protections HTTP et configuration privée, migrations réelles, recette humaine et CI GitHub restent à effectuer avant toute publication. T13 et T14 restent ouverts. Aucun commit, push, merge, déploiement ou accès à la production n'a été effectué.

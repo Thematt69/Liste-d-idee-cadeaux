@@ -114,7 +114,7 @@ expectRetention($count('lic_idee WHERE id BETWEEN 4001 AND 4007') === 5 && $coun
 expectRetention($count('lic_notif WHERE id BETWEEN 4001 AND 4005') === 3, 'historic undated notice kept');
 expectRetention($maintenance->run(true)['idees'] === 0, 'idempotent maintenance');
 $notifications = new NotificationRepository($db);
-expectRetention($notifications->markRead(4005,4002) && !$notifications->markRead(4005,4002)
+expectRetention($notifications->markRead(4005,4002) && $notifications->markRead(4005,4002)
     && $scalar('SELECT read_at FROM lic_notif WHERE id=4005') === '2026-12-20 12:00:00', 'first read only');
 
 expectRetention($maintenance->eraseAccount(4001, true) === ['transfert_requis'=>1], 'sole owner blocks erasure');

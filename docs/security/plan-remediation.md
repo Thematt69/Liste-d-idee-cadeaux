@@ -6,6 +6,8 @@
 
 ## État observé et preuves
 
+**Revue V2, PR #35.** La [matrice de remédiation](#matrice-de-la-revue-v2) traite les 12 constats du commit `a4e55c7`. Le workflow préparé localement construit les archives mais ne dispose plus d'étape FTP. T8, T13 et T14 restent ouverts sur cible ; la recette utilisateur n'est pas réalisée.
+
 **19 décembre 2026 — clôture architecturale locale de la phase 3.** Le banc isolé refuse aussi l'accès direct au template administratif. L'artefact local et les tests sont décrits dans le [bilan](../architecture/historique.md#sous-phase-36). T13/T14 et T8 restent ouverts pour la livraison, la protection effective et la recette sur cible ; aucun déploiement n'est validé.
 
 **19 décembre 2026 — page « Mes listes ».** Le banc HTTPS isolé refuse l'accès direct au nouveau contrôleur et au template (403), sans changer la lecture autorisée par la route publique. Voir les [preuves de sous-phase 3.4](../architecture/historique.md). Cette vérification locale ne valide pas la configuration Apache de l'hébergeur et ne clôture pas T8.
@@ -131,3 +133,101 @@ Migration 005 additive, seuils et simulations CLI, procédure d'effacement et
 de reprise, texte légal révisé. Le [bilan](remediation-lot-4.md) distingue les
 preuves locales de la migration, de l'activation LWS et de la recette sur
 cible : A04 reste ouvert sur ces derniers points. Aucun changement de workflow.
+
+## Matrice de la revue V2
+
+Source : [PR #35](https://github.com/Thematt69/Liste-d-idee-cadeaux/pull/35),
+revue Copilot à `a4e55c7f0407680ef21077463f9b4352e076406c` (3 constats hauts,
+9 moyens). La correction est locale ; les fils GitHub ne sont pas modifiés.
+
+| ID | Priorité et pertinence | Cause et impact | Correction et régression vérifiée |
+|---|---|---|---|
+| C01 | Haute, confirmée | FTP synchronisait le checkout sans l'autoload exigé ; les routes dépendantes tombaient en panne. | Retrait du FTP. Construction PHP 8.2/Composer depuis le lock, archive Web et archive CLI de même révision, sommes et procédures ci-dessous. |
+| C02 | Haute, confirmée | La file transmettait à l'adresse historique sans vérifier le compte ; une adresse réattribuée pouvait recevoir un message privé. | Comparaison stricte des adresses décodées une fois, compte actif verrouillé en lecture pendant la remise, sinon `uncertain`. Fixtures : adresse changée, casse différente, équivalence HTML, compte supprimé et ligne sans identifiant. |
+| C03 | Haute, confirmée | Une erreur PHP/PDO non interceptée pouvait apparaître dans les sorties planifiées. | CLI seul, diagnostics PHP sensibles désactivés et code 1 avec message fixe. Tests d'échec à l'amorçage, en configuration, connexion et traitement. |
+| C04 | Moyenne, confirmée | Le contour sombre `#173a74` héritait du thème clair (1,67:1 sur `#0f1416`). | Jeton `#9fc2ff` sur les fonds sombres (10,28:1 sur le fond principal), bleu foncé sur les panneaux d'idées clairs. Tabulation, fonds adjacents et couleurs forcées en Chromium. |
+| C05 | Moyenne, confirmée | La requête du propriétaire attendait le transport seulement en cas de réservation. | Courriel et éventuelle notification interne toujours atomiques avec l'écriture ; aucun transport de réservation dans la route, aucune adresse ni identifiant de réservataire retournés au propriétaire. Tests HTTP/CLI séparés avec Mailpit. |
+| C06 | Moyenne, confirmée | L'échec d'une saisie était assimilé à un jeton expiré. | Revalider le lien indépendamment ; saisie corrigeable sans désactiver le formulaire, nouveau lien seulement si réellement invalide. Tests de saisie corrigée et de rejeu. |
+| C07 | Moyenne, confirmée | La longueur d'un champ SQL encodé était imposée à un jeton opaque. | Chaîne non vide, non réécrite, transmise à la vérification Google ; test du corps envoyé avec un jeton long fictif. |
+| C08 | Moyenne, confirmée | Le nom vide restait soumis pour annuler ou supprimer malgré `formnovalidate`. | Ignorer le nom uniquement pour ces actions ; conflits, droits et cible préservés. Annulation et suppression confirmée avec formulaire vide en navigateur. |
+| C09 | Moyenne, confirmée | L'édition stockait le nom brut contrairement à la création ; `&copy;` littéral était transformé à l'affichage. | Même encodage en création et édition. Aller-retour de l'entité littérale en navigateur. |
+| C10 | Moyenne, confirmée | Une mise à jour sans ligne affectée rejetait aussi une notification déjà lue. | Acquittement idempotent pour le propriétaire, date de première lecture inchangée et rejet des lignes supprimées, manquantes ou étrangères ; tests MariaDB. |
+| C11 | Moyenne, confirmée | Deux administrateurs verrouillaient d'abord chacun leur compte, puis les destinataires dans un ordre potentiellement conflictuel. | Rejouer au plus deux fois la transaction intégrale sur l'erreur MariaDB 1213/40001, même jeton, aucun transport avant commit. Tests de rejeu et d'épuisement, protection de soumission concurrente conservée. |
+| C12 | Moyenne, confirmée | Les mêmes premières lignes refusées occupaient tous les lots. | Trier par tentatives puis identifiant, sans modifier la limite ni la fenêtre de sept jours ; test du passage d'une ligne non tentée devant une ligne refusée. |
+
+**Validation locale.** Syntaxe PHP et PHPStan sans erreur ; 92 scénarios
+sécurité, 5 échecs CLI, 26 récupérations et 125 scénarios Web isolés. Les
+7 requêtes PHP-CGI ont réussi sur l'hôte (CGI absent de l'image Docker).
+Parcours Chromium/HTTPS et Mailpit, PDF A4 et contrôles MariaDB vérifiés ;
+la vérification des lots MariaDB 2 à 4 a été relancée séparément après
+isolation de la fixture d'ordre de file. Sur PHP 8.2.35, construction
+Composer, présence de l'autoload dans les deux archives, séparation des
+fichiers Web/CLI, comparaison avec le code local et sommes vérifiées.
+Ces résultats ne remplacent ni l'exécution du workflow GitHub ni la recette LWS.
+
+### Publication V2 : prérequis, contrôle et retour arrière
+
+1. **Garder la publication bloquée.** Le [workflow](../../.github/workflows/deploy.yml)
+   ne fait que valider et conditionner des fichiers. Récupérer `lic-release-<SHA>`
+   d'une exécution de confiance, vérifier `REVISION` contre le commit approuvé,
+   puis `sha256sum --check SHA256SUMS`. Ne pas prendre l'archive de fusion d'une
+   PR pour un artefact du commit livré ; ne pas mélanger archives ou autoload de
+   révisions distinctes. Ne jamais synchroniser directement le checkout.
+2. **Qualifier une cible LWS distincte.** Vérifier les versions PHP Web et
+   CLI (référence : PHP 8.2.35), PDO MySQL, mbstring, MariaDB et ses moteurs,
+   les droits, la version CLI utilisable par le planificateur et la disponibilité
+   d'un transfert chiffré. Vérifier `LIC_CONFIG_FILE` dans les deux contextes :
+   chemin absolu vers un fichier non publié, lisible par les seuls comptes
+   nécessaires, contenant SQL, reCAPTCHA et mail privés. Ne pas supposer que
+   l'offre donne accès à un shell, au cron ou à un changement de document root.
+3. **Préparer et vérifier le schéma avant le code.** Sauvegarde cohérente hors
+   Web, restauration testée en environnement isolé et arrêt des écritures et
+   workers concernés durant la bascule. Depuis le lot privé, comparer les
+   migrations 001 à 005 à celles déjà appliquées ; exécuter `003_preflight.sql`
+   avant la 003 et résoudre ses écarts. N'appliquer en ordre que les migrations
+   manquantes, contrôler les contraintes, index et données historiques. Voir
+   [lot 2](remediation-lot-2.md) et [lot 4](remediation-lot-4.md).
+4. **Séparer les destinations.** Installer `lic-web.tar.gz` comme unité (dont
+   `.htaccess`, `src/`, `templates/` et `build/phase3-vendor/`) ; installer
+   `lic-ops.tar.gz` intégralement dans un répertoire privé hors document root
+   et sans alias HTTP, avec droits restreints. Il contient les deux CLI, les
+   migrations, l'autoload et les dépendances internes de la même révision.
+   Vérifier par HTTPS le refus d'accès direct aux répertoires internes et aux
+   fichiers réels (y compris les fichiers PHP et non PHP), et le bon rendu des
+   routes normales. Si la protection ou une bascule atomique ne peut être
+   établie, conserver le NO GO ou préparer une bascule sous maintenance.
+5. **Recetter avant activation.** Valider sur cible les droits historiques et
+   les parcours des rôles (T14), la recette utilisateur et le transport avec
+   des destinataires de test. Vérifier la commande CLI, ses droits, les sorties
+   et les journaux du planificateur et du relais. Sur cible autorisée seulement,
+   démarrer le worker privé avec PHP CLI (`-d display_errors=0 -d log_errors=0
+   -d zend.exception_ignore_args=1 -d mail.log=`) et un délai d'exécution adapté
+   au relais local. Sans worker, les courriels de réservation restent en file.
+   L'exploitation de la conservation suit son [mode opératoire](remediation-lot-4.md).
+6. **Retour arrière.** Suspendre les jobs et les écritures concernées ; garder
+   les deux archives précédentes et vérifier leur compatibilité avec le schéma
+   avant de rebasculer ensemble Web et CLI. Ne pas revenir à un worker qui
+   transmet sans vérifier l'adresse, ni restaurer/réarmer la file à l'aveugle.
+   Si une restauration de données est nécessaire, cadrer séparément les
+   écritures à préserver et appliquer le contrôle anti-résurrection avant
+   reprise. Vérifier à nouveau accès internes, rôles, schéma et transport.
+
+### Courses de remise et limites
+
+La prise en charge `pending → sending` est validée avant toute remise. La
+lecture verrouillante sur le compte voit le dernier état validé : une
+modification ou une suppression qui l'a précédée interdit la remise à
+l'ancienne adresse ; dans l'autre ordre elle attend la fin de la remise au
+relais. Le verrou partagé est compatible avec les contrôles de clés
+étrangères, et la recherche du réservataire sur la route propriétaire est une
+lecture non verrouillante. La correction retire l'attente directe du transport,
+sans prétendre rendre deux transactions SQL de durée strictement constante.
+Le relais peut livrer plus tard : l'application ne peut pas retirer un message
+déjà accepté. Ne pas laisser un relais lent prolonger indéfiniment les verrous.
+
+Une ligne non vérifiable passe en `uncertain` immédiatement, sans réattribution
+par adresse. Une interruption après la prise en charge peut laisser
+`sending` ; ni `sending` ni `uncertain` ne sont repris automatiquement.
+Seuls les refus sûrs redeviennent `pending`. Les horizons de [conservation](conservation-donnees.md)
+ne changent pas. Les journaux applicatifs n'incluent ni adresses ni contenu ;
+qualifier séparément les sorties et la rétention du relais de l'hébergeur.

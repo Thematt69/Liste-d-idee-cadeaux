@@ -38,9 +38,22 @@ final class NotificationRepository
         }
         try {
             $statement->execute([$notificationId, $accountId]);
-            return $statement->rowCount() > 0;
+            if ($statement->rowCount() > 0) {
+                return true;
+            }
         } finally {
             $statement->closeCursor();
+        }
+        $read = $this->database->prepare('SELECT 1 FROM lic_notif
+                WHERE id = ? AND id_compte = ? AND etat = "lu" AND deleted_to IS NULL');
+        if ($read === false) {
+            throw new RuntimeException('Lecture de la notification impossible.');
+        }
+        try {
+            $read->execute([$notificationId, $accountId]);
+            return $read->fetchColumn() !== false;
+        } finally {
+            $read->closeCursor();
         }
     }
 }

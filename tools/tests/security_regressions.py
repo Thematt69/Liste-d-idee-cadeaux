@@ -6,6 +6,7 @@ These checks do not validate SQL execution, table engines or real concurrency.
 """
 
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,6 +15,61 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PHP = shutil.which("php")
+
+
+def check_mail_worker(directory):
+    base = directory / "worker"
+    worker = base / "tools/mail/retry.php"
+    autoload = base / "build/phase3-vendor/autoload.php"
+    for path in (worker.parent, autoload.parent):
+        path.mkdir(parents=True)
+    shutil.copyfile(ROOT / "tools/mail/retry.php", worker)
+    for component in ("config", "mail", "output"):
+        shutil.copytree(ROOT / "scripts" / component, base / "scripts" / component)
+    diagnostics = base / "php-errors.log"
+    private_file = directory / "fixture-private.json"
+    env = {**os.environ, "LIC_CONFIG_FILE": str(private_file)}
+    command = [PHP, "-n", "-d", "display_errors=1", "-d", "log_errors=1",
+               "-d", "zend.exception_ignore_args=0", "-d", f"error_log={diagnostics}",
+               "-d", "allow_url_fopen=0", "-d", "disable_functions=mail", str(worker)]
+
+    def assert_generic():
+        result = subprocess.run(command, cwd=base, env=env, capture_output=True, timeout=10)
+        assert result.returncode == 1 and not result.stdout
+        assert result.stderr.decode().strip() == "Échec de la reprise des courriels."
+        assert not diagnostics.exists()
+
+    assert_generic()  # No autoload.
+    autoload.write_text("<?php throw new RuntimeException('fixture-private');", encoding="utf-8")
+    assert_generic()  # A bootstrap exception.
+    autoload.write_text("<?php", encoding="utf-8")
+    assert_generic()  # Configuration not found.
+    private_file.write_text(json.dumps({
+        "database": {"host": "127.0.0.1", "port": 1, "name": "fixture_db", "user": "fixture_user", "password": "fixture-private"},
+        "mail": {"transport": "native", "from": "a@example.invalid", "reply_to": "b@example.invalid", "webmaster": "c@example.invalid"},
+        "recaptcha": {"site_key": "fixture-site", "secret_key": "fixture-private"},
+    }), encoding="utf-8")
+    assert_generic()  # Constructor failure: no MySQL driver in -n, or port 1 on loopback.
+
+    # Replace only the externally connected PDO constructor; run the real worker and outbox.
+    shutil.copytree(ROOT / "src", base / "src")
+    source = worker.read_text(encoding="utf-8")
+    assert source.count("new PDO(") == 1
+    worker.write_text(source.replace("new PDO(", "new FixturePDO("), encoding="utf-8")
+    autoload.write_text(r"""<?php
+require __DIR__ . '/../../src/Service/MailOutbox.php';
+require __DIR__ . '/../../src/Service/NotificationMailer.php';
+class FixturePDO extends PDO {
+    public function __construct(...$args) {}
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false {
+        file_put_contents(__DIR__ . '/reached-query', 'fixture');
+        throw new PDOException('fixture-private ' . $query);
+    }
+}
+""", encoding="utf-8")
+    assert_generic()
+    assert (autoload.parent / "reached-query").is_file()
+    print("OK: 5 isolated mail worker failures, no sensitive diagnostics")
 
 HARNESS = r'''<?php
 spl_autoload_register(static function ($class) {
@@ -247,8 +303,6 @@ class TestPDO extends PDO {
             return $this->active($p[0]) ? array($this->data['accounts'][$p[0]]) : array();
         }
         if (str_starts_with($q, 'INSERT INTO lic_mail_outbox')) { $this->data['outbox'] = $p; return []; }
-        if (str_starts_with($q, 'UPDATE lic_mail_outbox')) { $this->affected = 1; return []; }
-        if (str_starts_with($q, 'SELECT * FROM lic_mail_outbox')) { $r=$this->data['outbox']; return [['kind'=>$r[0], 'recipient'=>$r[1], 'payload'=>$r[2]]]; }
         if (str_starts_with($q, 'INSERT INTO lic_notif')) {
             $this->data['notifications'][] = $p[0]; $this->fault('notify'); return array();
         }
@@ -473,17 +527,21 @@ def run_checks():
             assert not result["failure"] and result["before"] == result["after"]
         result = case("modif-idees", edit, **reserved)
         assert not result["failure"] and result["after"]["reservations"]["101"]["buy_from"] is None
-        assert result["after"]["messages"] == ["user6@example.invalid"]
+        assert "messages" not in result["after"] and result["after"]["outbox"][:2] == ["reservation", "user6@example.invalid"]
+        no_reserver = case("modif-idees", edit, get={"idee": "101"}, reservation_state={"buy_from": None})
+        assert "messages" not in no_reserver["after"] and "outbox" not in no_reserver["after"]
         assert result["after"]["reservations"]["102"] == result["before"]["reservations"]["102"]
         result = case("modif-idees", {**edit, "AchatFrom": "1"}, **reserved, user=5, moderator=True)
         assert not result["failure"] and result["after"]["reservations"] == result["before"]["reservations"]
         result = case("modif-idees", {"delete": "101"}, **reserved, fail="notify")
         assert result["before"] == result["after"] and result["events"][-1] == "rollback"
         result = case("modif-idees", {"delete": "101"}, **reserved)
-        assert not result["failure"] and result["after"]["notifications"] == [6] and result["after"]["messages"] == ["user6@example.invalid"]
+        assert not result["failure"] and result["after"]["notifications"] == [6] and "messages" not in result["after"]
+        assert result["after"]["outbox"][3] == 6 and json.loads(result["after"]["outbox"][2])["deleted"]
         result = case("modif-idees", idea, fail="insert_idea")
         assert result["before"] == result["after"] and result["events"][-1] == "rollback"
         print(f"OK: {checked} controller scenarios + CSRF/HTML/URL helpers; PDO test double, no SQL engine or mail")
+        check_mail_worker(directory)
 
 
 if __name__ == "__main__":

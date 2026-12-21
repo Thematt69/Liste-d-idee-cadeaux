@@ -1,4 +1,6 @@
-FROM composer:2 AS analysis
+FROM composer:2 AS composer-bin
+
+FROM composer-bin AS analysis
 RUN composer --no-interaction --no-plugins --no-scripts require phpstan/phpstan:2.1.33
 
 FROM php:8.2.35-apache-bookworm AS runtime
@@ -12,9 +14,13 @@ ENV LIC_CONFIG_FILE=/run/lic/application.private.json
 WORKDIR /opt/source
 
 FROM runtime AS package
-COPY --from=analysis /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer-bin /usr/bin/composer /usr/local/bin/composer
 COPY . /opt/source/
-RUN --network=none COMPOSER_DISABLE_NETWORK=1 composer install --no-dev --no-interaction --no-plugins --no-scripts --no-progress \
+RUN --network=none export COMPOSER_DISABLE_NETWORK=1 \
+    && composer validate --no-check-publish --no-interaction --no-plugins --no-scripts \
+    && composer install --no-dev --no-interaction --no-plugins --no-scripts --no-progress \
+    && composer check-platform-reqs --no-dev --no-interaction --no-plugins --no-scripts \
+    && php -r 'exit(extension_loaded("pdo_mysql") && extension_loaded("mbstring") ? 0 : 1);' \
     && mkdir /artifact \
     && cp -a index.php .htaccess css js images pages scripts widgets src templates build /artifact/ \
     && mkdir -p /artifact/tools/mail /artifact/tools/migrations /artifact/tools/maintenance \
@@ -24,6 +30,7 @@ RUN --network=none COMPOSER_DISABLE_NETWORK=1 composer install --no-dev --no-int
     && test -f /artifact/tools/migrations/005_retention.sql \
     && test -f /artifact/scripts/session/lifetime.php \
     && php -l /artifact/tools/maintenance/retention.php \
+    && php -l /artifact/tools/mail/retry.php \
     && php -r 'require "/artifact/build/phase3-vendor/autoload.php"; exit(class_exists("App\\Service\\RetentionMaintenance") ? 0 : 1);' \
     && test -f /artifact/src/Service/MailOutbox.php \
     && diff -qr pages /artifact/pages \

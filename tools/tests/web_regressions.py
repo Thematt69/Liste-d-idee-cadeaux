@@ -122,13 +122,22 @@ class WebPDO extends PDO {
             return empty($input['revoked']) ? array(array('id' => 1)) : array();
         }
         if (str_starts_with($q, 'SELECT id, mail FROM lic_compte')) {
+            if (($input['deadlocks'] ?? 0) > 0) {
+                $input['deadlocks']--;
+                $error = new PDOException('fixture deadlock');
+                $error->errorInfo = ['40001', 1213, 'fixture'];
+                throw $error;
+            }
             return array(array('id' => 2, 'mail' => !empty($input['missing_mail']) ? '' : 'a@example.invalid'), array('id' => 3, 'mail' => 'b@example.invalid'));
         }
         if (str_starts_with($q, 'SELECT admin_id FROM lic_admin_submission')) return [];
         if (str_starts_with($q, 'INSERT INTO lic_admin_submission')) return [];
-        if (str_starts_with($q, 'INSERT INTO lic_mail_outbox')) { $GLOBALS['queue'][$this->lastInsertId()] = ['kind'=>$p[0], 'recipient'=>$p[1], 'payload'=>$p[2]]; return []; }
+        if (str_starts_with($q, 'INSERT INTO lic_mail_outbox')) { $GLOBALS['queue'][$this->lastInsertId()] = ['kind'=>$p[0], 'recipient'=>$p[1], 'payload'=>$p[2], 'recipient_account_id'=>$p[3]]; return []; }
         if (str_starts_with($q, 'UPDATE lic_mail_outbox')) return [];
-        if (str_starts_with($q, 'SELECT * FROM lic_mail_outbox')) return [$GLOBALS['queue'][$p[0]]];
+        if (str_starts_with($q, 'SELECT kind, recipient, payload, recipient_account_id')) return [$GLOBALS['queue'][$p[0]]];
+        if (str_starts_with($q, 'SELECT mail FROM lic_compte') && str_contains($q, 'LOCK IN SHARE MODE') && $this->active) {
+            return [['mail' => $p[0] === 2 ? 'a@example.invalid' : 'b@example.invalid']];
+        }
         if (str_starts_with($q, 'INSERT INTO lic_notif')) {
             if (!empty($input['notification_error']) && $p[0] == 3) { throw new RuntimeException('fixture-private'); }
             $events[] = 'notify:' . $p[0]; return array();
@@ -407,11 +416,16 @@ def run_checks():
             v = case("pages/admin", forged, role="admin", **invalid_form)
             assert v["status"] == 400 and not v["events"] and "formulaire a expiré" in v["main"]
         v = case("pages/admin", admin, role="admin")
-        assert v["events"] == ["notify:2", "notify:3", "commit", "mail", "mail"] and v["sent"]
+        sent_events = ["notify:2", "notify:3", "commit", "mail", "commit", "mail", "commit"]
+        assert v["events"] == sent_events and v["sent"]
+        v = case("pages/admin", admin, role="admin", deadlocks=1)
+        assert v["events"] == ["rollback", *sent_events] and v["sent"]
+        v = case("pages/admin", admin, role="admin", deadlocks=3)
+        assert v["status"] == 503 and v["events"] == ["rollback"] * 3 and not v["sent"]
         v = case("pages/admin", admin, role="admin", mail_error=True)
-        assert v["mail_error"] and not v["sent"] and v["events"] == ["notify:2", "notify:3", "commit", "mail", "mail"]
+        assert v["mail_error"] and not v["sent"] and v["events"] == sent_events
         v = case("pages/admin", admin, role="admin", missing_mail=True)
-        assert v["events"] == ["notify:2", "notify:3", "commit", "mail"]
+        assert v["events"] == sent_events[:-2]
         v = case("pages/admin", admin, role="admin", notification_error=True)
         assert v["status"] == 503 and "Vos saisies" in v["main"] and v["events"] == ["notify:2", "rollback"]
         v = case("pages/admin", admin, role="admin", revoked=True)
@@ -483,6 +497,12 @@ def run_checks():
         owner = case(list_form, get=link)
         assert owner["events"] == ["editable", "rights"] and "Liste &lt;test&gt;" in owner["main"]
         assert 'for="LabelNom"' in owner["main"] and 'for="share-email"' in owner["main"]
+        cancelled = case(list_form, {"cancel": "1", "Nom": ""}, get=link)
+        assert cancelled["status"] == 302 and not cancelled["events"]
+        conflicting = case(list_form, {"cancel": "1", "delete": "10", "Nom": ""}, get=link)
+        assert conflicting["status"] == 400 and not conflicting["events"]
+        wrong_list = case(list_form, {"delete": "11", "Nom": ""}, get=link)
+        assert wrong_list["status"] == 302 and "commit" not in wrong_list["events"]
         assert 'formnovalidate hidden data-confirm-title=' in owner["main"] and 'class="confirmation-fallback"' in owner["main"]
         assert "a@example.invalid" not in owner["main"] and "02/01/2020 12:00:00" in owner["main"]
         invalid_list = {"save": "10", "Nom": "   ", "Partage": "public"}

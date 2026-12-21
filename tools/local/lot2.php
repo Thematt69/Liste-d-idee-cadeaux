@@ -7,7 +7,10 @@ $db = new PDO('mysql:host=db;dbname=lic_dev;charset=utf8mb4', 'lic_app', $config
 function check($ok, $label) { if (!$ok) throw new RuntimeException($label); }
 $mailer = new App\Service\NotificationMailer(static function () { usleep(100000); return true; }, static fn($s) => htmlspecialchars($s));
 if (($argv[1] ?? '') === 'admin') {
-    $result = (new App\Service\AdminNotificationService($db, new App\Repository\AdminNotificationRepository($db)))->create(5, [2], false, 'Lot2 concurrent', 'Identique intentionnel', $argv[2]);
+    $differentAdmin = isset($argv[3]);
+    $result = (new App\Service\AdminNotificationService($db, new App\Repository\AdminNotificationRepository($db)))
+        ->create($differentAdmin ? (int) $argv[3] : 5, $differentAdmin ? [] : [2], $differentAdmin,
+            $differentAdmin ? 'Lot2 deux administrateurs' : 'Lot2 concurrent', 'Identique intentionnel', $argv[2]);
     check($result['status'] === 200, 'worker admin'); exit;
 }
 if (($argv[1] ?? '') === 'deliver') {
@@ -45,6 +48,22 @@ concurrent('admin',$token);
 check((int)$db->query("SELECT COUNT(*) FROM lic_notif WHERE titre='Lot2 concurrent'")->fetchColumn()===$count+1,'duplicate submission');
 concurrent('admin',bin2hex(random_bytes(32)));
 check((int)$db->query("SELECT COUNT(*) FROM lic_notif WHERE titre='Lot2 concurrent'")->fetchColumn()===$count+2,'intentional resend blocked');
+$db->exec("UPDATE lic_compte SET fonction='admin' WHERE id=6");
+try {
+    $workers = [];
+    foreach ([5, 6] as $sender) {
+        $workers[] = proc_open([PHP_BINARY, __FILE__, 'admin', bin2hex(random_bytes(32)), (string) $sender],
+            [0=>['file','/dev/null','r'],1=>['file','/dev/null','w'],2=>STDERR], $pipes);
+    }
+    foreach ($workers as $worker) check(proc_close($worker) === 0, 'concurrent all-account submission');
+    $activeAccounts = (int) $db->query('SELECT COUNT(*) FROM lic_compte WHERE deleted_to IS NULL')->fetchColumn();
+    check((int) $db->query("SELECT COUNT(*) FROM lic_notif WHERE titre='Lot2 deux administrateurs'")->fetchColumn()
+        === 2 * $activeAccounts, 'all-account notification lost or duplicated');
+} finally {
+    $db->exec("UPDATE lic_compte SET fonction='client' WHERE id=6");
+}
+// Earlier browser/HTTP and admin scenarios may have left untouched fixture mail.
+$db->exec("UPDATE lic_mail_outbox SET attempts=2 WHERE state='pending' AND attempts<2");
 $outbox=new App\Service\MailOutbox($db);
 // Actual business action commits even when its transport refuses the message.
 $db->exec("INSERT INTO lic_liste(nom,partage,lien_partage) VALUES ('Lot2 métier','limite','lot2-business')");
@@ -53,15 +72,17 @@ $db->exec("INSERT INTO lic_autorisation(id_compte,id_liste,type) VALUES (5,$list
 $db->exec("INSERT INTO lic_idee(id_liste,nom,buy_from) VALUES ($listId,'Lot2 réservée',2)");
 $ideaId=$db->lastInsertId();
 $service=new App\Service\IdeaEditService($db,new App\Repository\IdeaEditRepository($db));
+$latest=(int)$db->query('SELECT COALESCE(MAX(id),0) FROM lic_mail_outbox')->fetchColumn();
 $action=$service->process(5,$ideaId,true,true,false,['name'=>'Lot2 achetée','comment'=>'','link'=>'','price'=>'','bought'=>1,'reserve'=>false]);
-check($action && $action['mailId']!==null,'business outbox missing');
+$id=(int)$db->query("SELECT id FROM lic_mail_outbox WHERE id>$latest AND kind='reservation' AND recipient_account_id=2")->fetchColumn();
+check($action && array_keys($action)===['idea'] && !array_key_exists('buy_from', $action['idea']) && $id>0,'business outbox or privacy');
 $refusal=new App\Service\NotificationMailer(static fn()=>false,static fn($s)=>$s);
-check(!$outbox->deliver($action['mailId'],$refusal),'expected refusal');
+check(!$outbox->deliver($id,$refusal),'expected refusal');
 $saved=$db->query('SELECT is_buy,buy_from FROM lic_idee WHERE id='.$ideaId)->fetch(PDO::FETCH_ASSOC);
 check((int)$saved['is_buy']===1 && $saved['buy_from']===null,'business reverted after refusal');
 $replay=$service->process(5,$ideaId,true,true,false,['name'=>'Lot2 achetée','comment'=>'','link'=>'','price'=>'','bought'=>1,'reserve'=>false]);
-check($replay['mailId']===null,'business replay duplicated email');
-$db->beginTransaction(); $id=$outbox->enqueue('reservation','reader@example.invalid',['name'=>'Cadeau','link'=>'fixture','deleted'=>true]); $db->commit();
+check($replay && (int)$db->query('SELECT MAX(id) FROM lic_mail_outbox')->fetchColumn()===$id,'business replay duplicated email');
+$db->beginTransaction(); $id=$outbox->enqueue('reservation','reader@example.invalid',['name'=>'Cadeau','link'=>'fixture','deleted'=>true], 2); $db->commit();
 $calls=0;
 $failure=new App\Service\NotificationMailer(static function () use (&$calls) { $calls++; return false; }, static fn($s)=>$s);
 check(!$outbox->deliver($id,$failure) && $calls===1,'transport refusal');
@@ -70,11 +91,81 @@ concurrent('deliver',$id);
 check($db->query('SELECT state FROM lic_mail_outbox WHERE id='.$id)->fetchColumn()==='sent','retry failed');
 check((int)$db->query('SELECT attempts FROM lic_mail_outbox WHERE id='.$id)->fetchColumn()===2,'concurrent double transport');
 check(!$outbox->deliver($id,$failure) && $calls===1,'sent replay');
-$db->beginTransaction(); $uncertain=$outbox->enqueue('reservation','reader@example.invalid',['name'=>'X','link'=>'fixture','deleted'=>false]); $db->commit();
+$db->beginTransaction(); $uncertain=$outbox->enqueue('reservation','reader@example.invalid',['name'=>'X','link'=>'fixture','deleted'=>false], 2); $db->commit();
 $throws=new App\Service\NotificationMailer(static function () { throw new RuntimeException('simulated after acceptance'); }, static fn($s)=>$s);
 check(!$outbox->deliver($uncertain,$throws),'exception result');
 check($db->query('SELECT state FROM lic_mail_outbox WHERE id='.$uncertain)->fetchColumn()==='uncertain','ambiguous state');
 check(!$outbox->deliver($uncertain,$failure) && $calls===1,'ambiguous resend');
 $db->beginTransaction(); $rolled=$outbox->enqueue('reservation','reader@example.invalid',[]); $db->rollBack();
+$payload = ['name'=>'X','link'=>'fixture','deleted'=>false];
+$state = $db->prepare('SELECT state FROM lic_mail_outbox WHERE id=?');
+$getState = static function (int $id) use ($state): string {
+    $state->execute([$id]);
+    $value = $state->fetchColumn();
+    $state->closeCursor();
+    return $value;
+};
+$db->beginTransaction();
+$changed = $outbox->enqueue('reservation', 'reader@example.invalid', $payload, 2);
+$deleted = $outbox->enqueue('reservation', 'second@example.invalid', $payload, 3);
+$legacy = $outbox->enqueue('reservation', 'reader@example.invalid', $payload);
+$encoded = $outbox->enqueue('reservation', 'reader&amp;test@example.invalid', $payload, 2);
+$caseMismatch = $outbox->enqueue('reservation', 'Reader&test@example.invalid', $payload, 2);
+$db->commit();
+$db->exec("UPDATE lic_compte SET mail='reader&test@example.invalid' WHERE id=2");
+$db->exec('UPDATE lic_compte SET deleted_to=CURRENT_TIMESTAMP WHERE id=3');
+try {
+    foreach ([$changed, $deleted, $legacy, $caseMismatch] as $unverifiable) {
+        check(!$outbox->deliver($unverifiable, $failure) && $calls === 1
+            && $getState($unverifiable) === 'uncertain', 'unverifiable address reached transport');
+    }
+    // Older refused mail must not take the whole batch before unattempted mail.
+    $delivered = [];
+    $other = new PDO('mysql:host=db;dbname=lic_dev;charset=utf8mb4', 'lic_app', $config['password'],
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $other->exec('SET SESSION innodb_lock_wait_timeout=1');
+    $accepted = new App\Service\NotificationMailer(static function ($address) use (&$delivered, $other) {
+        $blocked = false;
+        foreach (["UPDATE lic_compte SET mail='new@example.invalid' WHERE id=2",
+                  'UPDATE lic_compte SET deleted_to=CURRENT_TIMESTAMP WHERE id=2'] as $change) {
+            $blocked = false;
+            try {
+                $other->exec($change);
+            } catch (PDOException $error) {
+                $blocked = (int) ($error->errorInfo[1] ?? 0) === 1205;
+            }
+            check($blocked, 'account changed or deleted while transport still running');
+        }
+        $delivered[] = $address;
+        return true;
+    }, static fn ($value) => $value);
+    check($outbox->retryPending($accepted, 1) === 1 && $getState($encoded) === 'sent'
+        && $delivered === ['reader&amp;test@example.invalid'], 'entity comparison or queue fairness');
+} finally {
+    $db->exec("UPDATE lic_compte SET mail='reader@example.invalid' WHERE id=2");
+    $db->exec('UPDATE lic_compte SET deleted_to=NULL WHERE id=3');
+}
+$db->beginTransaction();
+$commitFailure = $outbox->enqueue('reservation', 'reader@example.invalid', $payload, 2);
+$db->commit();
+$db->exec("CREATE TRIGGER lot2_handoff_failure BEFORE UPDATE ON lic_mail_outbox FOR EACH ROW
+    BEGIN IF OLD.id=$commitFailure AND NEW.state='sent' THEN SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT='simulated state write failure'; END IF; END");
+try {
+    $handoffs = 0;
+    $accepted = new App\Service\NotificationMailer(static function () use (&$handoffs) {
+        $handoffs++;
+        return true;
+    }, static fn ($value) => $value);
+    try {
+        $outbox->deliver($commitFailure, $accepted);
+        throw new RuntimeException('Expected state write failure');
+    } catch (PDOException) {
+        check($handoffs === 1 && $getState($commitFailure) === 'sending', 'ambiguous handoff not preserved');
+    }
+    check(!$outbox->deliver($commitFailure, $accepted) && $handoffs === 1, 'ambiguous handoff replayed');
+} finally {
+    $db->exec('DROP TRIGGER lot2_handoff_failure');
+}
 check(!$db->query('SELECT id FROM lic_mail_outbox WHERE id='.$rolled)->fetchColumn(),'queue survived rollback');
-echo "OK lot2 MariaDB: historical bytes, Unicode/encoded boundaries, concurrent submissions and delivery, refusal/retry, uncertain handoff, rollback\n";
+echo "OK lot2 MariaDB: encoding, concurrent submissions/delivery, recipient lock, reconciliation, fair retry and rollback\n";

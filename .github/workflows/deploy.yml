@@ -1,4 +1,4 @@
-name: Deploy
+name: Prepare release artifacts (no deployment)
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+      - develop
   workflow_dispatch:
 
 permissions:
@@ -29,46 +30,44 @@ jobs:
             php:8.2.35-cli \
             sh -c "find . -type f -name '*.php' -not -path './.git/*' -print0 | xargs -0 -r -n 1 php -l"
 
-  deploy:
-    name: Deploy web
+  package:
+    name: Build and verify PHP 8.2 artifacts
     needs: validate
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    concurrency:
-      group: production-ftp
-      cancel-in-progress: false
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: Sync files FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+      - name: Build the allowlisted artifact from this checkout
+        run: |
+          docker build --file tools/local/Dockerfile --target artifact \
+            --output "type=local,dest=${RUNNER_TEMP}/lic-artifact" .
+      - name: Separate web and private operational files
+        run: |
+          source_dir="${RUNNER_TEMP}/lic-artifact"
+          web_dir="${RUNNER_TEMP}/lic-web"
+          ops_dir="${RUNNER_TEMP}/lic-ops"
+          output_dir="${RUNNER_TEMP}/lic-release"
+          mkdir -p "$web_dir" "$ops_dir/scripts" "$output_dir"
+          cp -a "$source_dir"/{.htaccess,index.php,css,js,images,pages,scripts,widgets,src,templates,build} "$web_dir/"
+          cp -a "$source_dir"/{build,src,tools} "$ops_dir/"
+          cp -a "$source_dir"/scripts/{config,mail,output} "$ops_dir/scripts/"
+          revision="$(git rev-parse HEAD)"
+          epoch="$(git show -s --format=%ct HEAD)"
+          printf '%s\n' "$revision" > "$output_dir/REVISION"
+          for component in web ops; do
+            tar --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner \
+              -C "${RUNNER_TEMP}/lic-$component" -cf - . \
+              | gzip -n > "$output_dir/lic-$component.tar.gz"
+          done
+          cd "$output_dir"
+          sha256sum REVISION lic-web.tar.gz lic-ops.tar.gz > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - name: Store paired artifacts for review (no publication)
+        uses: actions/upload-artifact@v4.6.2
         with:
-          server: ftp.matthieudevilliers.fr
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          server-dir: /family.matthieudevilliers.fr/
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            **/__pycache__/**
-            **/.env*
-            **/*.sql
-            **/*.bak
-            **/*.log
-            **/*.tmp
-            .agents/**
-            .codex/**
-            .vscode/**
-            .idea/**
-            .clinerules
-            .graphifyignore
-            AGENTS.md
-            README.md
-            docs/**
-            graphify-out/**
-            tests/**
-            tools/**
+          name: lic-release-${{ github.sha }}
+          path: ${{ runner.temp }}/lic-release/
+          if-no-files-found: error
+          retention-days: 7

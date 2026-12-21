@@ -19,6 +19,7 @@ $resetService = new \App\Service\PasswordResetService($bdd, $resetRepository);
 $alert = false;
 $info = false;
 $invalide = false;
+$indisponible = false;
 $token = isset($_GET['reset']) && is_string($_GET['reset']) ? $_GET['reset'] : '';
 
 try {
@@ -26,17 +27,13 @@ try {
         $tokenPost = $_POST['reset'];
         $mail = $_POST['Mail'] ?? null;
         $motDePasse = $_POST['MDP'] ?? null;
-        $invalide = !\App\Http\RequestValidation::passwordReset($token, $_POST);
-        if (!$invalide) {
-            if (!$resetService->complete($tokenPost, $mail, $motDePasse)) {
-                $invalide = true;
-            } else {
-                $info = 'Votre mot de passe a bien été modifié. Vous pouvez vous connecter.';
-                $token = '';
-            }
-        }
-        if ($invalide) {
-            $alert = 'Le lien ou les informations fournies ne sont pas valides.';
+        if (\App\Http\RequestValidation::passwordReset($token, $_POST)
+            && $resetService->complete($tokenPost, $mail, $motDePasse)) {
+            $info = 'Votre mot de passe a bien été modifié. Vous pouvez vous connecter.';
+            $token = '';
+        } else {
+            $invalide = !\App\Support\Validation::resetToken($token) || !$resetService->isValid($token);
+            $alert = $invalide ? "Le lien n'est plus valide !" : 'Vérifiez votre adresse e-mail et votre nouveau mot de passe.';
         }
     } elseif (isset($_GET['reset'])) {
         $invalide = !\App\Support\Validation::resetToken($token);
@@ -54,7 +51,7 @@ try {
             http_response_code(429);
             header('Retry-After: 900');
             $alert = 'Trop de demandes depuis cette connexion. Réessayez plus tard.';
-        } elseif (!\App\Support\Validation::email($mail) || !\App\Support\Validation::text($captcha)) {
+        } elseif (!\App\Support\Validation::email($mail) || !is_string($captcha) || trim($captcha) === '') {
             $alert = 'Adresse mail ou CAPTCHA invalide.';
         } else {
             $url = 'https://www.google.com/recaptcha/api/siteverify';
@@ -94,6 +91,7 @@ try {
     http_response_code(503);
     $info = false;
     $invalide = true;
+    $indisponible = true;
     $alert = 'Service temporairement indisponible. Réessayez plus tard.';
 }
 

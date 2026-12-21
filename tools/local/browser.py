@@ -104,16 +104,37 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         visit(LIMITED)
         csrf = driver.find_element(By.CSS_SELECTOR,'meta[name=csrf-token]').get_attribute("content")
         return cookie, csrf
-    def tab_to(selector):
+    def tab_to(selector, outline_on=None):
         target = driver.find_element(By.CSS_SELECTOR, selector)
         driver.find_element(By.TAG_NAME, "body").send_keys(Keys.TAB)
         for _ in range(60):
             active = driver.switch_to.active_element
             if active == target:
-                assert driver.execute_script("return getComputedStyle(arguments[0]).outlineStyle", active) != "none"
+                assert driver.execute_script("""
+                    const [element, parent] = arguments;
+                    return getComputedStyle(parent ? element.closest(parent) : element).outlineStyle;
+                """, active, outline_on) != "none"
                 return active
             active.send_keys(Keys.TAB)
         raise AssertionError("Action inaccessible au clavier: " + selector)
+    def check_focus_contrast(indicator, background, include_shadow=False):
+        ratios = driver.execute_script(r"""
+            const [element, background, includeShadow] = arguments;
+            const style = getComputedStyle(element);
+            const linear = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+            const lum = value => { const c = value.match(/[\d.]+/g).slice(0, 3).map(Number).map(linear);
+                return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+            const colors = [getComputedStyle(background).backgroundColor];
+            // The positive offset places the outline outside the card, next to its shadow.
+            if (includeShadow && style.boxShadow !== 'none') {
+                colors.push(style.boxShadow.match(/rgba?\([^)]+\)/)[0]);
+            }
+            return [style.outlineWidth, ...colors.map(color => {
+                const a = lum(color), b = lum(style.outlineColor);
+                return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+            })];
+        """, indicator, background, include_shadow)
+        assert ratios[0] == "3px" and min(ratios[1:]) >= 3, ratios
     def check_form_layout():
         for width in (320, 390, 768, 1440):
             viewport(width)
@@ -283,7 +304,17 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
             WebDriverWait(driver, 5).until(lambda _: driver.execute_script(
                 "return document.documentElement.dataset.bsTheme") == theme)
             driver.execute_script("document.activeElement.blur(); window.scrollTo(0,0)")
+            card = tab_to(".list-card-link", outline_on=".list-card").find_element(By.XPATH, "./ancestor::article")
+            check_focus_contrast(card, driver.find_element(By.TAG_NAME, "body"), include_shadow=True)
             assert driver.save_screenshot(str(folder / (theme + ".png")))
+        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {
+            "features": [{"name": "forced-colors", "value": "active"}]})
+        assert driver.execute_script("""
+            const card = document.activeElement.closest('.list-card');
+            return matchMedia('(forced-colors: active)').matches
+                && getComputedStyle(card).outlineWidth === '3px'
+                && getComputedStyle(card).outlineStyle === 'solid';
+        """)
         driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": []})
 
     try:
@@ -470,6 +501,9 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
                             });
                         """)
                         assert ratios and min(ratios) >= 4.5, (role, theme, ratios)
+                        driver.execute_script("document.activeElement.blur()")
+                        focused = tab_to(".idea-actions .btn:not(:disabled)")
+                        check_focus_contrast(focused, focused.find_element(By.XPATH, "./ancestor::article"))
                     driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": []})
             if role == "reader":
                 visit(LIMITED)
@@ -599,6 +633,16 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         assert field("MDP").get_attribute("autocomplete") == "new-password"
         new_password = secrets.token_hex(18)
         field("Mail").send_keys("visitor@example.invalid")
+        field("MDP").send_keys("court")
+        submit(field("MDP"))
+        assert field("MDP").is_enabled() and "Demander un nouveau lien" not in body()
+        field("Mail").clear()
+        field("Mail").send_keys("other@example.invalid")
+        field("MDP").send_keys(new_password)
+        submit(field("MDP"))
+        assert field("MDP").is_enabled() and "Demander un nouveau lien" not in body()
+        field("Mail").clear()
+        field("Mail").send_keys("visitor@example.invalid")
         field("MDP").send_keys(new_password)
         submit(field("MDP"))
         assert "bien été modifié" in body()
@@ -627,6 +671,8 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         assert field("delete").is_displayed()
         field("Achat").click()
         submit(field("Nom"))
+        assert len(mail("messages")["messages"]) == 1, "The owner's HTTP request sent a reservation email"
+        subprocess.run(["php", "tools/mail/retry.php"], check=True, capture_output=True)
         messages = mail("messages")["messages"]
         assert len(messages) == 2
         cancelled = mail("message/"+messages[0]["ID"])
@@ -711,7 +757,7 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         print("OK profile password check, update and new login on MariaDB", flush=True)
 
         visit("/pages/modif-listes/?type=solo")
-        field("Nom").send_keys("Liste de verification")
+        field("Nom").send_keys("Liste de verification &copy;")
         Select(field("Partage")).select_by_value("prive")
         submit(field("Nom"))
         assert urlsplit(driver.current_url).path == "/pages/idees/"
@@ -720,8 +766,14 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         visit("/pages/listes/")
         assert "Liste de verification" in body()
         visit("/pages/modif-listes/?" + list_query)
+        field("Nom").clear()
+        field("cancel").click()
+        WebDriverWait(driver, 10).until(lambda _: urlsplit(driver.current_url).path == "/pages/idees/")
+        visit("/pages/modif-listes/?" + list_query)
+        assert field("Nom").get_attribute("value") == "Liste de verification &copy;"
         Select(field("Partage")).select_by_value("limite")
         submit(field("Nom"))
+        assert "Liste de verification &copy;" in body()
         visit("/pages/modif-listes/?" + list_query)
         field("share_email").send_keys("reader@example.invalid")
         submit(field("share_email"))
@@ -847,6 +899,12 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         assert urlsplit(driver.current_url).path == "/pages/erreur/404.php"
 
         login("modified", changed_password)
+        visit("/pages/modif-listes/?" + list_query)
+        field("Nom").clear()
+        driver.find_element(By.CSS_SELECTOR, "button.confirmation-js[name='delete']").click()
+        driver.find_element(By.CSS_SELECTOR, "#management-confirm [data-confirm-accept]").click()
+        WebDriverWait(driver, 10).until(lambda _: urlsplit(driver.current_url).path == "/pages/listes/")
+        assert "Liste de verification &copy;" not in body()
         visit("/pages/modif-listes/?type=duo")
         assert "Créer une liste en duo" in body()
         field("Nom").send_keys("   ")
