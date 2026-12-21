@@ -96,10 +96,10 @@
                                             if ($edition && $form['isOwner']) {
                                             ?>
                                                 <div class="confirmation-group">
-                                                    <button type="submit" name="delete" value="<?php echo (int) $donnees['id'] ?>" class="btn btn-danger confirmation-js" formnovalidate hidden data-confirm-title="<?php echo safe_output('Supprimer l’idée « ' . ($donnees['nom'] ?? '') . ' » ?'); ?>" data-confirm-description="Elle ne sera plus visible sur la liste. Une personne l'ayant réservée pourra être informée.">Supprimer l'idée</button>
+                                                    <button type="submit" name="delete" value="<?php echo (int) $donnees['id'] ?>" class="btn btn-danger confirmation-js" formnovalidate hidden data-confirm-title="<?php echo safe_output('Supprimer l’idée « ' . ($form['data']['nom'] ?? '') . ' » ?'); ?>" data-confirm-description="Elle ne sera plus visible sur la liste. Une personne l'ayant réservée pourra être informée.">Supprimer l'idée</button>
                                                     <details class="confirmation-fallback">
                                                         <summary class="btn btn-danger">Supprimer l'idée</summary>
-                                                        <p>Supprimer « <?php echo safe_output($donnees['nom'] ?? ''); ?> » ? Elle ne sera plus visible sur la liste. Une personne l'ayant réservée pourra être informée.</p>
+                                                        <p>Supprimer « <?php echo safe_output($form['data']['nom'] ?? ''); ?> » ? Elle ne sera plus visible sur la liste. Une personne l'ayant réservée pourra être informée.</p>
                                                         <button type="submit" name="delete" value="<?php echo (int) $donnees['id'] ?>" class="btn btn-danger" formnovalidate>Confirmer la suppression</button>
                                                     </details>
                                                 </div>

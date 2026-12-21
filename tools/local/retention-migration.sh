@@ -41,7 +41,7 @@ projection='SELECT id,HEX(prenom),nom,motdepasse,mail,created_to,deleted_to FROM
  SELECT id,id_liste,nom,buy_from,created_to,deleted_to FROM lic_idee;
  SELECT id,id_compte,titre,message,etat,created_to FROM lic_notif;
  SELECT id,kind,recipient,payload,state,created_at FROM lic_mail_outbox;
- SELECT * FROM lic_admin_submission;'
+ SELECT token,admin_id,created_at FROM lic_admin_submission;'
 db a04_fictive -e "$projection" >/tmp/a04/before
 db a04_fictive </fixtures/migrations/005_retention.sql
 db a04_fictive -e "$projection" >/tmp/a04/after
@@ -50,6 +50,16 @@ test "$(db a04_fictive -e 'SELECT CONCAT((SELECT COUNT(*) FROM lic_compte WHERE 
  (SELECT COUNT(*) FROM lic_notif WHERE read_at IS NOT NULL),
  (SELECT COUNT(*) FROM lic_idee WHERE reservation_resolved_at IS NOT NULL),
  (SELECT COUNT(*) FROM lic_mail_outbox WHERE recipient_account_id IS NOT NULL))')" = 0000
+db a04_fictive </fixtures/migrations/006_notification_submissions.sql
+db a04_fictive -e "$projection" >/tmp/a04/after-006
+cmp /tmp/a04/after /tmp/a04/after-006
+test "$(db a04_fictive -e 'SELECT content_format FROM lic_notif WHERE id=1')" = legacy
+test "$(db a04_fictive -e 'SELECT COUNT(*) FROM lic_admin_submission WHERE payload_fingerprint IS NULL')" = 1
+db a04_fictive -e "UPDATE lic_notif SET content_format='plain-v1' WHERE id=1;
+ UPDATE lic_admin_submission SET payload_fingerprint=UNHEX(REPEAT('ab',32));"
+projection="$projection
+ SELECT id,content_format FROM lic_notif; SELECT token,HEX(payload_fingerprint) FROM lic_admin_submission;"
+db a04_fictive -e "$projection" >/tmp/a04/after
 
 # Snapshot antérieur puis segment ROW de transactions arrivées après la copie.
 mariadb-dump --socket="$socket" -u root --single-transaction a04_fictive >/tmp/a04/snapshot.sql
@@ -77,4 +87,4 @@ db a04_fictive </tmp/a04/replay.sql
 db a04_fictive -e "$projection" >/tmp/a04/replayed
 cmp /tmp/a04/expected /tmp/a04/replayed
 test "$(db a04_fictive -e 'SELECT COUNT(*) FROM lic_idee WHERE buy_from IS NULL AND reservation_resolved_at IS NOT NULL')" = 1
-echo 'OK migration 005 peuplée, NULL historiques et restauration de dump suivie de rejeu ROW'
+echo 'OK migrations 005/006 peuplées, valeurs historiques et restauration de dump suivie de rejeu ROW'

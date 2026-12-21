@@ -18,7 +18,7 @@ for original in files:
         "https://family.matthieudevilliers.fr", "https://localhost:8443")
     page = page.replace("https://spa.matthieudevilliers.fr/images/", "/images/")
     page = page.replace("webmaster@matthieudevilliers.fr", "webmaster@example.invalid")
-    page = re.sub(r'href="https://(?!localhost:8443/)[^"]+"', 'href="#external-link-disabled"', page)
+    page = re.sub(r'href="https://(?!localhost:8443(?:[/#?]|"))[^"]+"', 'href="#external-link-disabled"', page)
     if original.relative_to(source).as_posix() == "pages/reset-password/index.php":
         old, new = "https://www.google.com/recaptcha/api/siteverify", "http://captcha:8080/verify"
         if page.count(old) != 1:

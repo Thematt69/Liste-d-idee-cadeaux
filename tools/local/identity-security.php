@@ -39,6 +39,40 @@ $check($db->query('SELECT adresse_ip_v4 FROM lic_connexion WHERE id_compte=' . (
 $check($auth->authenticate('security-lot@example.invalid', $secret, '192.0.2.1') !== false);
 $check($auth->authenticate('security-lot@example.invalid', html_entity_decode($secret), $ipv6) === false);
 $check($auth->authenticate('security-lot@example.invalid', $secret . str_repeat('x', 80), $ipv6) === false);
+// Deux connexions MariaDB : la seconde valide le changement juste avant le verrou.
+$race = new class($config['password']) extends PDO {
+    public ?Closure $beforeBegin = null;
+    public function __construct(string $password)
+    {
+        parent::__construct('mysql:host=db;dbname=lic_dev;charset=utf8mb4', 'lic_app', $password,
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    }
+
+    public function beginTransaction(): bool
+    {
+        ($this->beforeBegin)();
+        return parent::beginTransaction();
+    }
+};
+$emailUpdate = $db->prepare('UPDATE lic_compte SET mail=? WHERE id=?');
+$emailUpdate->execute(['security&amp;lot@example.invalid', $id]);
+$check($auth->authenticate('security&lot@example.invalid', $secret, $ipv6) !== false);
+$connectionCount = $db->prepare('SELECT COUNT(*) FROM lic_connexion WHERE id_compte=?');
+$connectionCount->execute([$id]);
+$before = $connectionCount->fetchColumn();
+$race->beforeBegin = static function () use ($emailUpdate, $id): void {
+    $emailUpdate->execute(['security-new@example.invalid', $id]);
+};
+try {
+    $raceAuth = new App\Service\AuthenticationService($race, new App\Repository\AuthenticationRepository($race));
+    $check($raceAuth->authenticate('security&lot@example.invalid', $secret, $ipv6) === false);
+    $connectionCount->execute([$id]);
+    $check($connectionCount->fetchColumn() === $before);
+    $check($auth->authenticate('security-new@example.invalid', $secret, $ipv6) !== false);
+} finally {
+    $emailUpdate->execute(['security-lot@example.invalid', $id]);
+}
+echo "OK C19: changement d’adresse entre les lectures, aucune connexion enregistrée\n";
 $profile = new App\Service\ProfileService($db, new App\Repository\ProfileRepository($db));
 $check($profile->update($id, 'Security', 'Fixture', 'security-lot@example.invalid', html_entity_decode($secret), '')['error'] !== null);
 // Compte historique faible : pas de nouvelle politique à la connexion, pas de réécriture ambiguë.

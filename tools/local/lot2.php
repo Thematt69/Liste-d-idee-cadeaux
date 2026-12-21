@@ -6,6 +6,11 @@ if ([$config['host'], $config['name'], $config['user']] !== ['db', 'lic_dev', 'l
 $db = new PDO('mysql:host=db;dbname=lic_dev;charset=utf8mb4', 'lic_app', $config['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 function check($ok, $label) { if (!$ok) throw new RuntimeException($label); }
 $mailer = new App\Service\NotificationMailer(static function () { usleep(100000); return true; }, static fn($s) => htmlspecialchars($s));
+if (in_array($argv[1] ?? '', ['retire-recipient', 'restore-recipient'], true)) {
+    $db->exec('UPDATE lic_compte SET deleted_to='
+        . ($argv[1] === 'retire-recipient' ? 'CURRENT_TIMESTAMP' : 'NULL') . ' WHERE id=6');
+    exit;
+}
 if (($argv[1] ?? '') === 'admin') {
     $differentAdmin = isset($argv[3]);
     $result = (new App\Service\AdminNotificationService($db, new App\Repository\AdminNotificationRepository($db)))
@@ -48,8 +53,22 @@ concurrent('admin',$token);
 check((int)$db->query("SELECT COUNT(*) FROM lic_notif WHERE titre='Lot2 concurrent'")->fetchColumn()===$count+1,'duplicate submission');
 concurrent('admin',bin2hex(random_bytes(32)));
 check((int)$db->query("SELECT COUNT(*) FROM lic_notif WHERE titre='Lot2 concurrent'")->fetchColumn()===$count+2,'intentional resend blocked');
+$admin = new App\Service\AdminNotificationService($db, new App\Repository\AdminNotificationRepository($db));
+$key = bin2hex(random_bytes(32));
+$body = 'Été 🎁 &copy; &amp; <strong>Texte</strong>';
+check($admin->create(5, [3, 2], false, 'Lot2 brut', $body, $key) === ['status' => 200, 'mailCount' => 2], 'initial submission');
+check($admin->create(5, ['2', '3'], false, 'Lot2 brut', $body, $key) === ['status' => 200], 'recipient order changed replay');
+foreach ([[[2,3],false,'Autre titre',$body], [[2,3],false,'Lot2 brut','Autre message'],
+          [[2],false,'Lot2 brut',$body], [[],true,'Lot2 brut',$body]] as [$ids,$all,$title,$message]) {
+    check($admin->create(5, $ids, $all, $title, $message, $key)['status'] === 409, 'changed replay accepted');
+}
+$db->exec("INSERT INTO lic_admin_submission (token,admin_id) VALUES (REPEAT('b',64),5)");
+check($admin->create(5, [2], false, 'Lot2 brut', $body, str_repeat('b', 64))['status'] === 409, 'legacy key accepted');
+$rows = $db->query("SELECT message, content_format FROM lic_notif WHERE titre='Lot2 brut'")->fetchAll(PDO::FETCH_ASSOC);
+check($rows === array_fill(0, 2, ['message' => $body, 'content_format' => 'plain-v1']), 'format or duplicate');
 $db->exec("UPDATE lic_compte SET fonction='admin' WHERE id=6");
 try {
+    check($admin->create(6, [2,3], false, 'Lot2 brut', $body, $key)['status'] === 403, 'foreign key accepted');
     $workers = [];
     foreach ([5, 6] as $sender) {
         $workers[] = proc_open([PHP_BINARY, __FILE__, 'admin', bin2hex(random_bytes(32)), (string) $sender],
@@ -92,10 +111,14 @@ check($db->query('SELECT state FROM lic_mail_outbox WHERE id='.$id)->fetchColumn
 check((int)$db->query('SELECT attempts FROM lic_mail_outbox WHERE id='.$id)->fetchColumn()===2,'concurrent double transport');
 check(!$outbox->deliver($id,$failure) && $calls===1,'sent replay');
 $db->beginTransaction(); $uncertain=$outbox->enqueue('reservation','reader@example.invalid',['name'=>'X','link'=>'fixture','deleted'=>false], 2); $db->commit();
-$throws=new App\Service\NotificationMailer(static function () { throw new RuntimeException('simulated after acceptance'); }, static fn($s)=>$s);
+$acceptedBeforeError = 0;
+$throws=new App\Service\NotificationMailer(static function () use (&$acceptedBeforeError) {
+    $acceptedBeforeError++;
+    throw new RuntimeException('simulated after acceptance');
+}, static fn($s)=>$s);
 check(!$outbox->deliver($uncertain,$throws),'exception result');
 check($db->query('SELECT state FROM lic_mail_outbox WHERE id='.$uncertain)->fetchColumn()==='uncertain','ambiguous state');
-check(!$outbox->deliver($uncertain,$failure) && $calls===1,'ambiguous resend');
+check(!$outbox->deliver($uncertain,$throws) && $acceptedBeforeError===1,'ambiguous resend');
 $db->beginTransaction(); $rolled=$outbox->enqueue('reservation','reader@example.invalid',[]); $db->rollBack();
 $payload = ['name'=>'X','link'=>'fixture','deleted'=>false];
 $state = $db->prepare('SELECT state FROM lic_mail_outbox WHERE id=?');

@@ -28,8 +28,8 @@ final class AuthenticationService
 
         $this->database->beginTransaction();
         try {
-            $current = $this->accounts->lockPassword($account['id']);
-            if (!$current || !hash_equals($hash, $current['motdepasse'])
+            $current = $this->accounts->lockCredentials($account['id']);
+            if (!$current || $current['mail'] !== $account['mail'] || !hash_equals($hash, $current['motdepasse'])
                 || ($current['password_format'] ?? 'legacy-unknown') !== ($account['password_format'] ?? 'legacy-unknown')) {
                 $this->database->rollBack();
                 return false;

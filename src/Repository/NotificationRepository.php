@@ -13,7 +13,7 @@ final class NotificationRepository
 
     public function unreadForAccount(int|string $accountId): array
     {
-        $statement = $this->database->prepare('SELECT id, titre, message, created_to
+        $statement = $this->database->prepare('SELECT id, titre, message, created_to, content_format
                 FROM lic_notif
                 WHERE id_compte = ? AND etat = "non-lu" AND deleted_to IS NULL
                 ORDER BY created_to DESC');

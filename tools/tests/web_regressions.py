@@ -11,6 +11,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -54,7 +55,7 @@ register_shutdown_function(static function () use ($original, $csrf) {
         'bought' => str_contains($body, 'Acheté par Zoé &amp; Léa'),
         'print_denied' => str_contains($body, "pas les droits nécessaires pour y accéder"),
         'create' => str_contains($body, 'name="save" value=""'), 'delete_idea' => str_contains($body, 'name="delete"'), 'admin' => str_contains($body, 'Panel Admin'),
-        'sent' => str_contains($_SESSION['admin_result'] ?? '', 'traités séparément'), 'mail_error' => str_contains($_SESSION['admin_result'] ?? '', 'attente de reprise'),
+        'queued' => str_contains($_SESSION['admin_result'] ?? '', 'mis en attente'),
     );
     if (in_array($GLOBALS['input']['route'], array('pages/admin', 'pages/listes', 'pages/idees', 'pages/modif-listes', 'pages/modif-idees', 'pages/compte', 'pages/connexion', 'pages/inscription', 'pages/reset-password'), true)) {
         preg_match('~<main\b.*?</main>~s', $body, $main);
@@ -94,12 +95,15 @@ class WebPDO extends PDO {
             if (!empty($input['db_error'])) { throw new RuntimeException('fixture-private'); }
             return !empty($input['deleted']) ? array() : array(array('id' => 1, 'fonction' => $input['role'], 'motdepasse' => $this->hash));
         }
-        if (str_starts_with($q, 'SELECT id, password_format, motdepasse FROM')) {
-            $account = array('id' => 1, 'motdepasse' => $this->hash);
+        if (str_starts_with($q, 'SELECT id, mail, password_format, motdepasse FROM')) {
+            $account = array('id' => 1, 'mail' => 'historical&amp;name@example.invalid', 'motdepasse' => $this->hash);
             return !empty($input['auth_missing']) ? array()
                 : (!empty($input['auth_ambiguous']) ? array($account, $account) : array($account));
         }
-        if (str_starts_with($q, 'SELECT password_format, motdepasse FROM')) { return array(array('motdepasse' => empty($input['race']) ? $this->hash : 'changed')); }
+        if (str_starts_with($q, 'SELECT mail, password_format, motdepasse FROM')) {
+            return [['mail' => empty($input['email_changed']) ? 'historical&amp;name@example.invalid' : 'new@example.invalid',
+                'motdepasse' => empty($input['race']) ? $this->hash : 'changed']];
+        }
         if (str_starts_with($q, 'SELECT id FROM lic_compte WHERE mail')) {
             return !empty($input['email_exists']) ? array(array('id' => 1)) : array();
         }
@@ -130,9 +134,15 @@ class WebPDO extends PDO {
             }
             return array(array('id' => 2, 'mail' => !empty($input['missing_mail']) ? '' : 'a@example.invalid'), array('id' => 3, 'mail' => 'b@example.invalid'));
         }
-        if (str_starts_with($q, 'SELECT admin_id FROM lic_admin_submission')) return [];
+        if (str_starts_with($q, 'SELECT admin_id, payload_fingerprint FROM lic_admin_submission')) {
+            return empty($input['prior_admin']) ? [] : [['admin_id' => $input['prior_admin'], 'payload_fingerprint' => null]];
+        }
         if (str_starts_with($q, 'INSERT INTO lic_admin_submission')) return [];
-        if (str_starts_with($q, 'INSERT INTO lic_mail_outbox')) { $GLOBALS['queue'][$this->lastInsertId()] = ['kind'=>$p[0], 'recipient'=>$p[1], 'payload'=>$p[2], 'recipient_account_id'=>$p[3]]; return []; }
+        if (str_starts_with($q, 'INSERT INTO lic_mail_outbox')) {
+            if (!$this->active) throw new LogicException('enqueue outside transaction');
+            $events[] = 'queue:' . $p[3];
+            return [];
+        }
         if (str_starts_with($q, 'UPDATE lic_mail_outbox')) return [];
         if (str_starts_with($q, 'SELECT kind, recipient, payload, recipient_account_id')) return [$GLOBALS['queue'][$p[0]]];
         if (str_starts_with($q, 'SELECT mail FROM lic_compte') && str_contains($q, 'LOCK IN SHARE MODE') && $this->active) {
@@ -284,6 +294,24 @@ def check_cgi(base):
     print("OK: 7 CGI requests; cookie attributes, logout, replay, generic 503 (simulated HTTPS)")
 
 
+def check_snapshot_links(base):
+    source = base / "snapshot-source"
+    (source / "tools/local").mkdir(parents=True)
+    shutil.copyfile(ROOT / "tools/local/fixture-captcha.js", source / "tools/local/fixture-captcha.js")
+    (source / ".htaccess").touch()
+    origin = "https://localhost:8443"
+    local = [origin + suffix for suffix in ("", "/", "/pages/listes/", "?test=1", "#main")]
+    external = [origin + ".example.invalid/", origin + "@example.invalid/", origin + "0/",
+                "https://localhost:8444/", "https://example.invalid/"]
+    links = local + external + ["https://family.matthieudevilliers.fr"]
+    (source / "index.php").write_text("\n".join(f'<a href="{link}">Lien</a>' for link in links), encoding="utf-8")
+    dest = base / "snapshot-dest"
+    subprocess.run([sys.executable, "-B", str(ROOT / "tools/local/snapshot.py"), str(source), str(dest)], check=True)
+    staged = re.findall(r'href="([^"]+)"', (dest / "index.php").read_text(encoding="utf-8"))
+    assert staged == local + ["#external-link-disabled"] * len(external) + [origin]
+    print(f"OK: {len(links)} isolated snapshot link checks")
+
+
 def run_checks():
     checked = 0
     with tempfile.TemporaryDirectory(prefix="lic-web-") as directory:
@@ -298,8 +326,8 @@ def run_checks():
                     start = source.index("$bdd = new PDO(")
                     source = source[:start] + "$bdd = new WebPDO();\n" + source[source.index("unset($database);"):]
                 if path.parent.name == "mail":
-                    assert source.count("@mail(") == 1
-                    source = source.replace("@mail(", "fixture_mail(")
+                    assert source.count("return mail(") == 1
+                    source = source.replace("return mail(", "return fixture_mail(")
                 assert "new PDO(" not in source
                 target.write_text(source, encoding="utf-8")
         autoload = web / "build" / "phase3-vendor" / "autoload.php"
@@ -376,8 +404,9 @@ def run_checks():
         for bad in ([], "", "wrong", "pass\0bad"):
             v = case(page, {**credentials, "MDP": bad}, account=None)
             assert v["events"] == ["commit"] and not v["account"] and v["status"] == 200
-        v = case(page, credentials, account=None, race=True, legacy=True)
-        assert not v["account"] and v["events"] == ["commit", "rollback"]
+        for state_change in ("race", "email_changed"):
+            v = case(page, credentials, account=None, legacy=True, **{state_change: True})
+            assert not v["account"] and v["events"] == ["commit", "rollback"]
         for options in ({"auth_missing": True}, {"auth_ambiguous": True}):
             v = case(page, credentials, account=None, **options)
             assert not v["account"] and v["events"] == ["commit"]
@@ -416,16 +445,21 @@ def run_checks():
             v = case("pages/admin", forged, role="admin", **invalid_form)
             assert v["status"] == 400 and not v["events"] and "formulaire a expiré" in v["main"]
         v = case("pages/admin", admin, role="admin")
-        sent_events = ["notify:2", "notify:3", "commit", "mail", "commit", "mail", "commit"]
-        assert v["events"] == sent_events and v["sent"]
+        queued_events = ["notify:2", "notify:3", "queue:2", "queue:3", "commit"]
+        assert v["events"] == queued_events and v["queued"]
         v = case("pages/admin", admin, role="admin", deadlocks=1)
-        assert v["events"] == ["rollback", *sent_events] and v["sent"]
+        assert v["events"] == ["rollback", *queued_events] and v["queued"]
         v = case("pages/admin", admin, role="admin", deadlocks=3)
-        assert v["status"] == 503 and v["events"] == ["rollback"] * 3 and not v["sent"]
+        assert v["status"] == 503 and v["events"] == ["rollback"] * 3 and not v["queued"]
         v = case("pages/admin", admin, role="admin", mail_error=True)
-        assert v["mail_error"] and not v["sent"] and v["events"] == sent_events
+        assert v["queued"] and v["events"] == queued_events
         v = case("pages/admin", admin, role="admin", missing_mail=True)
-        assert v["events"] == sent_events[:-2]
+        assert v["events"] == ["notify:2", "notify:3", "queue:3", "commit"]
+        for owner, status in ((1, 409), (9, 403)):
+            v = case("pages/admin", admin, role="admin", prior_admin=owner)
+            assert v["status"] == status and v["events"] == ["rollback"]
+            if status == 409:
+                assert "nouveau formulaire" in v["main"] and 'value="' + "a" * 64 + '"' not in v["main"]
         v = case("pages/admin", admin, role="admin", notification_error=True)
         assert v["status"] == 503 and "Vos saisies" in v["main"] and v["events"] == ["notify:2", "rollback"]
         v = case("pages/admin", admin, role="admin", revoked=True)
@@ -488,6 +522,9 @@ def run_checks():
         assert 'id="LabelAchat" checked' in invalid["main"]
         invalid_name = case("pages/modif-idees", {**invalid_idea, "Nom": " ", "Lien": ""}, get={"idee": "101"})
         assert invalid_name["status"] == 400 and 'aria-invalid="true" aria-describedby="erreur-idee" autofocus' in invalid_name["main"]
+        for rejected in (invalid, invalid_name):
+            assert 'data-confirm-title="Supprimer l’idée « Idea &lt;test&gt; » ?"' in rejected["main"]
+            assert "<p>Supprimer « Idea &lt;test&gt; » ?" in rejected["main"]
         denied_invalid = case("pages/modif-idees", invalid_idea, get={"idee": "101"}, right="lecteur")
         assert denied_invalid["status"] == 302 and not denied_invalid["main"] and not denied_invalid["events"]
         list_form = "pages/modif-listes"
@@ -518,6 +555,9 @@ def run_checks():
         invalid_visibility = case(list_form, {"save": "10", "Nom": "Essai", "Partage": "invalid"}, get=link)
         assert invalid_visibility["status"] == 400 and "commit" not in invalid_visibility["events"]
         assert 'value="Essai"' in invalid_visibility["main"] and 'aria-describedby="erreur-visibilite" autofocus' in invalid_visibility["main"]
+        for rejected in (invalid, invalid_visibility):
+            assert 'data-confirm-title="Supprimer la liste « Liste &lt;test&gt; » ?"' in rejected["main"]
+            assert "<p>Supprimer « Liste &lt;test&gt; » ?" in rejected["main"]
         invalid_email = case(list_form, {"share": "10", "share_email": "adresse invalide"}, get=link)
         assert invalid_email["status"] == 400 and "commit" not in invalid_email["events"]
         assert 'value="adresse invalide"' in invalid_email["main"] and 'aria-describedby="erreur-partage" autofocus' in invalid_email["main"]
@@ -559,6 +599,8 @@ def run_checks():
             assert v["status"] == 400 and not v["events"]
         assert case(ajax, {"notif_id": "8"}, csrf="header")["events"] == ["ack"]
         assert case(ajax, {"notif_id": "8"}, csrf="none")["status"] == 403
+        assert case(ajax, {"notif_id": "8", "response": "html"})["status"] == 303
+        assert case(ajax, {"notif_id": "8", "response": "html"}, csrf="none")["status"] == 403
         assert case("scripts/deconnexion", path="")["status"] == 405
         assert case("scripts/deconnexion", {}, csrf="none", path="")["status"] == 403
         v = case("scripts/deconnexion", {}, path="")
@@ -575,6 +617,7 @@ def run_checks():
         v = case("pages/reset-password", account=None)
         assert v["status"] == 200 and not v["generic"]
         check_cgi(base)
+        check_snapshot_links(base)
         print(f"OK: {checked} isolated CLI page, session, CSRF, configuration and rendering scenarios")
 
 

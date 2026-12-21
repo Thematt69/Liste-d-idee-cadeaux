@@ -34,12 +34,12 @@
                                     <?php foreach ($comptes as $donnees) { ?>
                                         <option <?php if (in_array((string) $donnees['id'], $values['Comptes'], true)) echo 'selected'; ?> value="<?php echo (int) $donnees['id']; ?>"><?php echo safe_output($donnees['prenom'] . " " . strtoupper($donnees['nom']) . " - " . $donnees['mail']); ?></option>
                                     <?php } ?>
-                                    <?php foreach ($values['Comptes'] as $selected) {
-                                        if ($selected !== 'tous' && !in_array($selected, array_map('strval', array_column($comptes, 'id')), true)) { ?>
-                                        <option selected disabled value="<?php echo safe_output($selected); ?>">Compte indisponible — sélection à corriger</option>
-                                    <?php } } ?>
+                                    <?php $unavailable = array_diff($values['Comptes'], ['tous'], array_column($comptes, 'id'));
+                                    foreach ($unavailable as $selected) { ?>
+                                        <option selected value="<?php echo htmlspecialchars($selected, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">Compte n°<?php echo htmlspecialchars($selected, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?> — indisponible</option>
+                                    <?php } ?>
                                 </select>
-                                <div id="aide-destinataires" class="form-hint">Choisissez « Tous les comptes » seul, ou sélectionnez un ou plusieurs comptes. Au clavier, utilisez Ctrl ou Commande pour sélectionner plusieurs destinataires.</div>
+                                <div id="aide-destinataires" class="form-hint">Choisissez « Tous les comptes » seul, ou sélectionnez un ou plusieurs comptes. Au clavier, utilisez Ctrl ou Commande pour sélectionner plusieurs destinataires.<?php if ($unavailable) echo ' Désélectionnez explicitement les comptes indisponibles pour continuer.'; ?></div>
                             </div>
                             <div>
                                 <label for="LabelMessage" class="form-label">Message (obligatoire)</label>
@@ -47,7 +47,7 @@
                             </div>
                         </div>
                         <div class="management-actions">
-                            <button type="submit" class="btn btn-primary">Créer et envoyer</button>
+                            <button type="submit" class="btn btn-primary">Enregistrer la notification</button>
                         </div>
                     </form>
                 </div>

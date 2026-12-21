@@ -51,7 +51,7 @@ final class AdminNotificationRepository
 
     public function createNotifications(array $accounts, string $title, string $message): void
     {
-        $statement = $this->prepare('INSERT INTO lic_notif (id_compte, titre, message) VALUES (?, ?, ?)');
+        $statement = $this->prepare("INSERT INTO lic_notif (id_compte, titre, message, content_format) VALUES (?, ?, ?, 'plain-v1')");
         try {
             foreach ($accounts as $account) {
                 $statement->execute([$account['id'], $title, $message]);

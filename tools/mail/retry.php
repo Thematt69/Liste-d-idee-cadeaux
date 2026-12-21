@@ -30,7 +30,7 @@ try {
         $config['user'], $config['password'],
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]
     );
-    $mailer = new App\Service\NotificationMailer(Closure::fromCallable('envoiMail'), Closure::fromCallable('safe_output'));
+    $mailer = new App\Service\NotificationMailer(Closure::fromCallable('transmettreMail'), Closure::fromCallable('safe_output'));
     echo (new App\Service\MailOutbox($database))->retryPending($mailer) . " courriel(s) confié(s) au transport.\n";
 } catch (Throwable) {
     fwrite(STDERR, "Échec de la reprise des courriels.\n");

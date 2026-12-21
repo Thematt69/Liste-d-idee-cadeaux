@@ -60,7 +60,7 @@ $db->exec("INSERT INTO lic_notif (id,id_compte,titre,message,etat,created_to,rea
     (4003,4002,'Historique','Fixture','lu',CURRENT_TIMESTAMP - INTERVAL 180 DAY,NULL),
     (4004,4002,'Non lue','Fixture','non-lu',CURRENT_TIMESTAMP - INTERVAL 180 DAY,NULL),
     (4005,4002,'Encore utile','Fixture','non-lu',CURRENT_TIMESTAMP - INTERVAL 180 DAY + INTERVAL 1 SECOND,NULL)");
-$db->exec("INSERT INTO lic_admin_submission VALUES
+$db->exec("INSERT INTO lic_admin_submission (token,admin_id,created_at) VALUES
     (REPEAT('7',64),4001,CURRENT_TIMESTAMP - INTERVAL 90 DAY),
     (REPEAT('8',64),4001,CURRENT_TIMESTAMP - INTERVAL 90 DAY + INTERVAL 1 SECOND)");
 $db->exec("INSERT INTO lic_mail_outbox (id,kind,recipient,payload,state,created_at,sent_at,recipient_account_id) VALUES

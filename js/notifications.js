@@ -1,23 +1,14 @@
-function markNotificationAsRead(toastElement, button) {
+function markNotificationAsRead(form, toastElement, button) {
     const errorMessage = toastElement.querySelector('.notification-error');
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
     errorMessage.hidden = true;
-    if (!csrfToken) {
-        errorMessage.hidden = false;
-        console.error('Jeton de sécurité absent; notification non modifiée.');
-        return;
-    }
 
     const wasFocused = document.activeElement === button;
     let confirmed = false;
     button.disabled = true;
-    fetch('/scripts/mark-notif-read/', {
+    fetch(form.action, {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'X-CSRF-Token': csrfToken,
-        },
-        body: 'notif_id=' + encodeURIComponent(toastElement.dataset.notifId)
+        headers: { Accept: 'application/json' },
+        body: new URLSearchParams(new FormData(form))
     })
         .then(response => response.json().then(data => {
             if (!response.ok || !data.success) {
@@ -29,7 +20,7 @@ function markNotificationAsRead(toastElement, button) {
             if (wasFocused && document.activeElement === document.body) {
                 document.getElementById('main-content')?.focus();
             }
-            const toast = window.bootstrap.Toast.getInstance(toastElement);
+            const toast = window.bootstrap?.Toast.getInstance(toastElement);
             if (toast) {
                 toast.hide();
             } else {
@@ -50,14 +41,16 @@ function markNotificationAsRead(toastElement, button) {
 
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.toast').forEach(function (toastElement) {
-        new window.bootstrap.Toast(toastElement, { autohide: false });
+        if (window.bootstrap?.Toast) {
+            new window.bootstrap.Toast(toastElement, { autohide: false });
+        }
     });
 
-    document.addEventListener('click', function (event) {
-        const button = event.target.closest('.notif-close-btn');
-        const toastElement = button?.closest('.toast');
-        if (toastElement?.dataset.notifId) {
-            markNotificationAsRead(toastElement, button);
+    document.addEventListener('submit', function (event) {
+        const form = event.target.closest('.notification-read-form');
+        if (form && typeof fetch === 'function') {
+            event.preventDefault();
+            markNotificationAsRead(form, form.closest('.toast'), form.querySelector('.notif-close-btn'));
         }
     });
 });

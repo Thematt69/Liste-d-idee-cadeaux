@@ -183,9 +183,14 @@ Ces résultats ne remplacent ni l'exécution du workflow GitHub ni la recette LW
 3. **Préparer et vérifier le schéma avant le code.** Sauvegarde cohérente hors
    Web, restauration testée en environnement isolé et arrêt des écritures et
    workers concernés durant la bascule. Depuis le lot privé, comparer les
-   migrations 001 à 005 à celles déjà appliquées ; exécuter `003_preflight.sql`
-   avant la 003 et résoudre ses écarts. N'appliquer en ordre que les migrations
-   manquantes, contrôler les contraintes, index et données historiques. Voir
+   migrations 001 à 006 à celles déjà appliquées ; exécuter le [préflight de lecture](../../tools/migrations/003_preflight.sql)
+   avant 003 et vérifier de nouveau les métadonnées des tables avant
+   [006](../../tools/migrations/006_notification_submissions.sql). N'appliquer en ordre que les migrations
+   manquantes, contrôler les contraintes, index et données historiques.
+   Pour 006, confirmer les valeurs par défaut `legacy` et NULL, sans backfill.
+   Le DDL valide chaque ALTER implicitement : en cas d’application partielle,
+   contrôler les colonnes présentes et terminer uniquement l’ALTER manquant
+   avant de basculer le code. Voir
    [lot 2](remediation-lot-2.md) et [lot 4](remediation-lot-4.md).
 4. **Séparer les destinations.** Installer `lic-web.tar.gz` comme unité (dont
    `.htaccess`, `src/`, `templates/` et `build/phase3-vendor/`) ; installer
@@ -202,11 +207,17 @@ Ces résultats ne remplacent ni l'exécution du workflow GitHub ni la recette LW
    et les journaux du planificateur et du relais. Sur cible autorisée seulement,
    démarrer le worker privé avec PHP CLI (`-d display_errors=0 -d log_errors=0
    -d zend.exception_ignore_args=1 -d mail.log=`) et un délai d'exécution adapté
-   au relais local. Sans worker, les courriels de réservation restent en file.
+   au relais local. Sans worker, les courriels administratifs et de réservation restent en file ;
+   la confirmation Web indique uniquement leur mise en attente.
    L'exploitation de la conservation suit son [mode opératoire](remediation-lot-4.md).
 6. **Retour arrière.** Suspendre les jobs et les écritures concernées ; garder
    les deux archives précédentes et vérifier leur compatibilité avec le schéma
-   avant de rebasculer ensemble Web et CLI. Ne pas revenir à un worker qui
+   avant de rebasculer ensemble Web et CLI. Ne pas supprimer les colonnes
+   additives de 006 : un ancien Web ne reconnaît pas le format brut ni les
+   conflits de soumission ; garder l’envoi administratif suspendu si ce code
+   doit être repris. Si les données sont restaurées, préserver les deux colonnes
+   et les écritures postérieures à la sauvegarde, sans rejouer les remises au
+   transport. Ne pas revenir à un worker qui
    transmet sans vérifier l'adresse, ni restaurer/réarmer la file à l'aveugle.
    Si une restauration de données est nécessaire, cadrer séparément les
    écritures à préserver et appliquer le contrôle anti-résurrection avant

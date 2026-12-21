@@ -3,7 +3,12 @@
     "description": "Application de listes d'idees cadeaux",
     "type": "project",
     "require": {
-        "php": "^8.2"
+        "php": "^8.2",
+        "ext-ctype": "*",
+        "ext-filter": "*",
+        "ext-openssl": "*",
+        "ext-pdo_mysql": "*",
+        "ext-session": "*"
     },
     "autoload": {
         "psr-4": {

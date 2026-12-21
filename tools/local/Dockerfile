@@ -28,6 +28,7 @@ RUN --network=none export COMPOSER_DISABLE_NETWORK=1 \
     && cp tools/migrations/*.sql /artifact/tools/migrations/ \
     && cp tools/maintenance/retention.php /artifact/tools/maintenance/ \
     && test -f /artifact/tools/migrations/005_retention.sql \
+    && test -f /artifact/tools/migrations/006_notification_submissions.sql \
     && test -f /artifact/scripts/session/lifetime.php \
     && php -l /artifact/tools/maintenance/retention.php \
     && php -l /artifact/tools/mail/retry.php \

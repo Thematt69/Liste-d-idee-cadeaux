@@ -10,6 +10,13 @@ function safe_output($str)
     return htmlspecialchars($decoded, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function notification_output(string $text, string $format): string
+{
+    return $format === 'plain-v1'
+        ? htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+        : safe_output($text);
+}
+
 /// Decode legacy HTML-escaped URLs before validating them for link rendering.
 function validated_http_url($url)
 {

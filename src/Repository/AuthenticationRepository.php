@@ -29,7 +29,7 @@ final class AuthenticationRepository
 
     public function findByEmail(string $email): array|false
     {
-        $statement = $this->database->prepare('SELECT id, password_format, motdepasse FROM lic_compte
+        $statement = $this->database->prepare('SELECT id, mail, password_format, motdepasse FROM lic_compte
             WHERE mail IN (?, ?) AND deleted_to IS NULL LIMIT 2');
         if ($statement === false) {
             throw new RuntimeException('Lecture du compte impossible.');
@@ -56,10 +56,10 @@ final class AuthenticationRepository
         }
     }
 
-    public function lockPassword(int|string $accountId): array|false
+    public function lockCredentials(int|string $accountId): array|false
     {
         $statement = $this->database->prepare(
-            'SELECT password_format, motdepasse FROM lic_compte WHERE id = ? AND deleted_to IS NULL FOR UPDATE'
+            'SELECT mail, password_format, motdepasse FROM lic_compte WHERE id = ? AND deleted_to IS NULL FOR UPDATE'
         );
         if ($statement === false) {
             throw new RuntimeException('Lecture du mot de passe impossible.');

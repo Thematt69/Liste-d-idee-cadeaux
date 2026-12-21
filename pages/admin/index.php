@@ -1,7 +1,6 @@
 <?php
 include('../../scripts/session/index.php');
 include('../../scripts/verif/index.php');
-include('../../scripts/mail/index.php');
 $accountId = require_account($_SESSION['id_compte'] ?? null);
 $notifications = new \App\Repository\AdminNotificationRepository($bdd);
 if (!is_administrator($_SESSION['fonction'] ?? null)) {
@@ -33,17 +32,19 @@ if (\App\Http\RequestValidation::isPost($_SERVER)) {
                 http_response_code(403);
                 exit();
             }
-            if ($result['status'] !== 200) {
+            if ($result['status'] === 409) {
+                http_response_code(409);
+                $alert = 'Cette soumission a déjà été utilisée. Vérifiez vos saisies avant de les envoyer avec le nouveau formulaire.';
+                $submission = '';
+            } elseif ($result['status'] !== 200) {
                 http_response_code(400);
                 $alert = 'Un destinataire est indisponible. Vérifiez votre sélection.';
             } else {
-                $mailer = new \App\Service\NotificationMailer(\Closure::fromCallable('envoiMail'), \Closure::fromCallable('safe_output'));
-                $ok = true;
-                foreach ($result['mailIds'] as $mailId) {
-                    try { $ok = (new \App\Service\MailOutbox($bdd))->deliver($mailId, $mailer) && $ok; }
-                    catch (\Throwable $error) { $ok = false; error_log('Courriel en attente de rapprochement.'); }
-                }
-                $_SESSION['admin_result'] = $ok ? 'Notifications enregistrées. Les courriels sont traités séparément ; une soumission déjà enregistrée n’est pas renvoyée.' : 'Notifications enregistrées. Certains courriels restent en attente de reprise ou de rapprochement.';
+                $_SESSION['admin_result'] = match (true) {
+                    !isset($result['mailCount']) => 'Notifications déjà enregistrées. Aucun nouvel envoi programmé.',
+                    $result['mailCount'] > 0 => 'Notifications enregistrées. Les courriels ont été mis en attente pour traitement séparé.',
+                    default => 'Notifications enregistrées. Aucun courriel à mettre en attente.',
+                };
                 header('Location: https://family.matthieudevilliers.fr/pages/admin/', true, 303);
                 exit();
             }

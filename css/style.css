@@ -259,7 +259,10 @@ main:focus:not(:focus-visible) {
   --bs-navbar-brand-hover-color: white;
 }
 
-.site-navbar .nav-link:focus-visible { outline: 3px solid currentColor; }
+.site-navbar .nav-link:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 1px;
+}
 
 .site-navbar .nav-link {
   border-radius: var(--bs-border-radius);
@@ -291,9 +294,16 @@ main:focus:not(:focus-visible) {
 }
 
 @media (max-width: 767.98px) {
+  .site-navbar .offcanvas .nav-link:focus-visible { outline-color: var(--focus); }
   .site-navbar .offcanvas .nav-link:not(:hover):not(:focus-visible):not(.active) { color: var(--bs-body-color); }
   .site-navbar .nav-link {
     padding-left: 1rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .site-navbar :is(.offcanvas .nav-link, .nav-link, .navbar-brand, .navbar-toggler):focus-visible {
+    outline-color: Highlight;
   }
 }
 

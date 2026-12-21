@@ -123,6 +123,7 @@
 
 !tools/migrations/004_privacy_limits.sql
 !tools/migrations/005_retention.sql
+!tools/migrations/006_notification_submissions.sql
 !tools/maintenance/retention.php
 !src/Service/RetentionMaintenance.php
 !scripts/session/lifetime.php

@@ -95,10 +95,10 @@
                                                 <button type="submit" name="cancel" value="<?php echo (int) $donnees['id'] ?>" class="btn btn-outline-secondary" formnovalidate>Annuler</button>
                                                 <?php if (isset($_GET['liste']) && $donnees != null) { ?>
                                                     <div class="confirmation-group">
-                                                        <button type="submit" name="delete" value="<?php echo (int) $donnees['id'] ?>" class="btn btn-danger confirmation-js" formnovalidate hidden data-confirm-title="<?php echo safe_output('Supprimer la liste « ' . $donnees['nom'] . ' » ?'); ?>" data-confirm-description="La liste ne sera plus accessible et ses accès seront retirés.">Supprimer la liste</button>
+                                                        <button type="submit" name="delete" value="<?php echo (int) $donnees['id'] ?>" class="btn btn-danger confirmation-js" formnovalidate hidden data-confirm-title="<?php echo safe_output('Supprimer la liste « ' . $form['data']['nom'] . ' » ?'); ?>" data-confirm-description="La liste ne sera plus accessible et ses accès seront retirés.">Supprimer la liste</button>
                                                         <details class="confirmation-fallback">
                                                             <summary class="btn btn-danger">Supprimer la liste</summary>
-                                                            <p>Supprimer « <?php echo safe_output($donnees['nom']); ?> » ? La liste ne sera plus accessible et ses accès seront retirés.</p>
+                                                            <p>Supprimer « <?php echo safe_output($form['data']['nom']); ?> » ? La liste ne sera plus accessible et ses accès seront retirés.</p>
                                                             <button type="submit" name="delete" value="<?php echo (int) $donnees['id'] ?>" class="btn btn-danger" formnovalidate>Confirmer la suppression</button>
                                                         </details>
                                                     </div>

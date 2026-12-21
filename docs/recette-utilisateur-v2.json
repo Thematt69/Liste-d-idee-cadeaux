@@ -1464,7 +1464,7 @@
         "Comparer manifeste, sources autorisées et fichiers Composer.",
         "Vérifier présence des templates/assets et chargement PSR-4 avec PHP cible."
       ],
-      "resultat_attendu": "Artefacts complets et identiques en contenu, avec autoload, migrations 001 à 005, préflight 003 et CLI autorisés ; sans banc de test, documents, données ni secrets. Cela ne valide pas leur déploiement.",
+      "resultat_attendu": "Artefacts Web et CLI appariés avec autoload identique ; migrations 001 à 006, préflight 003 et CLI uniquement dans le lot privé ; sans banc de test, documents, données ni secrets. Cela ne valide pas leur déploiement.",
       "risques_couverts": [
         "packaging",
         "autoload",
@@ -1527,7 +1527,8 @@
       "role": "responsable de livraison",
       "prerequis": "Base synthétique existante, sauvegarde fictive et exercice de restauration autorisé dans un environnement jetable.",
       "etapes": [
-        "Sur copie fictive, appliquer 001 à 005 dans l’ordre (préflight 003 en lecture seule avant la migration 003), installer l’artefact et vérifier les parcours affectés.",
+        "Sur copie fictive, appliquer 001 à 006 dans l’ordre (préflight 003 en lecture seule avant 003 et contrôle des colonnes avant 006), installer l’artefact et vérifier les parcours affectés.",
+        "Contrôler la saisie littérale des notifications, le rejeu strict, la correction volontaire d’une sélection indisponible et le traitement différé par le worker.",
         "Exercer restauration et retour arrière en tenant compte des écritures après sauvegarde."
       ],
       "resultat_attendu": "Évolutions de schéma sans perte de données métier ; une reprise ne doit réintroduire ni données effacées, ni accès révoqués, ni jetons ou envois périmés. Rejeu et réconciliation avant remise en service.",

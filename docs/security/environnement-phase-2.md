@@ -25,7 +25,7 @@ PHP/Apache 8.2.35 utilise PDO MySQL et le bootstrap procédural de la copie de t
 
 MariaDB 10.11.19, Mailpit, le serveur reCAPTCHA factice, PHP et le navigateur restent sur un réseau interne. Seule la [passerelle de développement](../../tools/local/dev.yaml) relaie deux ports loopback vers deux destinations fixes. Pas de publication SQL ni SMTP. PHP utilise toujours `mail()` : msmtp ne livre qu'à Mailpit. Les clés et réponses du simulateur ne sont pas des clés Google. Ne pas utiliser de données personnelles ; les processus de l'utilisateur local peuvent lire la boîte de test.
 
-Le [DDL](../../tools/local/schema.sql) provient exclusivement des CREATE/ALTER des six tables du schéma local de référence ; moteurs InnoDB, index non uniques des droits et colonnes historiques utf8mb3 conservés. [La migration de récupération](../../tools/migrations/001_password_reset_tokens.sql) est montée sans duplication après ce DDL sur volume vierge. Une évolution du schéma nécessite une nouvelle initialisation du banc pour la vérifier. Aucun export de lignes ni opération sur une base préexistante.
+Le [DDL](../../tools/local/schema.sql) représente les six tables du schéma de référence. Sur volume vierge, [Compose](../../tools/local/compose.yaml) applique ensuite 001 à 006 dans l’ordre, sans dupliquer les migrations dans le DDL. Les volumes existants ne sont pas migrés par un redémarrage : préférer le projet jetable de `test` pour vérifier le nouveau schéma sans effacer le projet de développement. Aucun export de données réelles.
 
 ## Journal de vérification — 18 décembre 2026
 

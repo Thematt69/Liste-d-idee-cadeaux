@@ -28,6 +28,7 @@ services:
       - ../migrations/003_unicode_delivery.sql:/docker-entrypoint-initdb.d/30-delivery.sql:ro
       - ../migrations/004_privacy_limits.sql:/docker-entrypoint-initdb.d/40-privacy.sql:ro
       - ../migrations/005_retention.sql:/docker-entrypoint-initdb.d/50-retention.sql:ro
+      - ../migrations/006_notification_submissions.sql:/docker-entrypoint-initdb.d/60-notifications.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 3s

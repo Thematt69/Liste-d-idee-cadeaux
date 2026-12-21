@@ -27,4 +27,8 @@ if ($sent[0]['bcc'] || $sent[1]['bcc'] || $sent[2]['bcc'] || !$sent[3]['bcc']
     || str_contains($sent[1]['body'] . $sent[3]['body'], '<script>')) {
     throw new RuntimeException('Mail privacy or escaping regression.');
 }
+if (notification_output('Été &eacute; &amp; <strong>', 'legacy') !== 'Été é &amp; &lt;strong&gt;'
+    || notification_output('Été 🎁 &copy; &amp; <strong>', 'plain-v1') !== 'Été 🎁 &amp;copy; &amp;amp; &lt;strong&gt;') {
+    throw new RuntimeException('Notification format or escaping regression.');
+}
 echo "OK mail templates, privacy and transport failure\n";

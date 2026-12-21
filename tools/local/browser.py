@@ -378,6 +378,8 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
             assert driver.find_element(By.CSS_SELECTOR, "main h1").text == title
             check_remaining_layout("main")
         visit("/pages/erreur/404.php")
+        return_link = driver.find_element(By.LINK_TEXT, "Revenir au site")
+        assert return_link.get_attribute("href") == ORIGIN + "/"
         driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {
             "features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
         assert not driver.find_element(By.CSS_SELECTOR, ".error-video").is_displayed()
@@ -392,6 +394,37 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         assert driver.switch_to.active_element in menu.find_elements(By.CSS_SELECTOR, "a")
         driver.switch_to.active_element.send_keys(Keys.ESCAPE)
         WebDriverWait(driver, 5).until(lambda _: driver.switch_to.active_element == trigger)
+        viewport(1440)
+        for width in (1440, 390):
+            viewport(width)
+            for theme in ("light", "dark"):
+                driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {
+                    "features": [{"name": "prefers-color-scheme", "value": theme}]})
+                visit("/pages/connexion/")
+                WebDriverWait(driver, 5).until(lambda _: driver.execute_script(
+                    "return document.documentElement.dataset.bsTheme") == theme)
+                brand = driver.find_element(By.CSS_SELECTOR, ".navbar-brand")
+                assert brand.get_attribute("href") == ORIGIN + "/"
+                if width < 768:
+                    tab_to(".navbar-toggler").send_keys(Keys.ENTER)
+                    menu = driver.find_element(By.ID, "navbarSupportedContent")
+                    WebDriverWait(driver, 5).until(lambda _: "show" in menu.get_attribute("class").split())
+                    menu.find_element(By.CSS_SELECTOR, ".btn-close").send_keys(Keys.TAB)
+                    background = menu
+                else:
+                    background = driver.find_element(By.CSS_SELECTOR, ".site-navbar")
+                    tab_to(".site-navbar .nav-link:not(.active)")
+                inactive = driver.switch_to.active_element
+                assert "active" not in inactive.get_attribute("class").split()
+                check_focus_contrast(inactive, background)
+                inactive.send_keys(Keys.TAB)
+                active = driver.switch_to.active_element
+                assert active.get_attribute("aria-current") == "page"
+                check_focus_contrast(active, background)
+                active.send_keys(Keys.SHIFT, Keys.TAB)
+                assert driver.switch_to.active_element == inactive
+                check_focus_contrast(inactive, background)
+        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": []})
         viewport(1440)
         visit("/pages/accessibilite/")
         assert "partiellement conforme" in body() and "73%" in body()
@@ -556,9 +589,9 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         check_remaining_layout(".notification")
         driver.refresh()
         notif = tab_to(".notif-close-btn")
-        driver.execute_script("document.querySelector('meta[name=csrf-token]').remove()")
+        driver.execute_script("document.querySelector('.notification-read-form [name=_csrf_token]').value = 'invalid'")
         notif.send_keys(Keys.ENTER)
-        assert driver.find_element(By.CSS_SELECTOR, ".notification-error").is_displayed()
+        WebDriverWait(driver, 5).until(lambda _: driver.find_element(By.CSS_SELECTOR, ".notification-error").is_displayed())
         assert notif.is_displayed()
         driver.refresh()
         notif = tab_to(".notif-close-btn")
@@ -703,17 +736,43 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         field("Titre").clear()
         field("Message").clear()
         field("Titre").send_keys("Test administratif")
-        field("Message").send_keys("Message de verification")
+        text_plain = "Été &copy; &amp; <strong>Message</strong>"
+        # Chromium WebDriver send_keys does not accept non-BMP characters.
+        driver.execute_script("arguments[0].value = arguments[1]", field("Message"), text_plain + " 🎁")
         recipients = Select(field("Comptes[]"))
         recipients.deselect_all()  # "Tous les comptes" is selected by default.
         recipients.select_by_value("3")
-        submit(field("Titre"))
+        recipients.select_by_value("6")
+        subprocess.run(["php", "tools/local/lot2.php", "retire-recipient"], check=True, capture_output=True)
+        try:
+            for _ in range(2):
+                submit(field("Titre"))
+                assert "Un destinataire est indisponible" in body()
+                assert {option.get_attribute("value") for option in Select(field("Comptes[]")).all_selected_options} == {"3", "6"}
+                assert len(mail("messages")["messages"]) == 2
+            Select(field("Comptes[]")).deselect_by_value("6")
+            submit(field("Titre"))
+        finally:
+            subprocess.run(["php", "tools/local/lot2.php", "restore-recipient"], check=True, capture_output=True)
         assert "Notifications enregistrées." in body()
+        assert "mis en attente" in body()
+        assert len(mail("messages")["messages"]) == 2, "HTTP admin a atteint le transport"
+        subprocess.run(["php", "tools/mail/retry.php"], check=True, capture_output=True)
         messages = mail("messages")["messages"]
         assert len(messages) == 3
         admin_mail = mail("message/"+messages[0]["ID"])
         assert [x["Address"] for x in admin_mail["To"]] == ["second@example.invalid"]
         assert [x["Address"] for x in admin_mail["Bcc"]] == ["admin@example.invalid"]
+        assert "Été &amp;copy; &amp;amp; &lt;strong&gt;Message&lt;/strong&gt; 🎁" in admin_mail["HTML"]
+        login("second")
+        visit("/pages/compte/")
+        assert text_plain + " 🎁" in driver.find_element(By.CSS_SELECTOR, ".notification .toast-body p").text
+        driver.execute_cdp_cmd("Emulation.setScriptExecutionDisabled", {"value": True})
+        visit("/pages/compte/")
+        tab_to(".notif-close-btn").send_keys(Keys.ENTER)
+        WebDriverWait(driver, 5).until(lambda _: urlsplit(driver.current_url).path == "/pages/listes/")
+        assert not driver.find_elements(By.CSS_SELECTOR, ".notification")
+        driver.execute_cdp_cmd("Emulation.setScriptExecutionDisabled", {"value": False})
         print("OK moderator/admin roles, reservation mail without copy and administrative Bcc", flush=True)
 
         driver.delete_all_cookies()
@@ -839,6 +898,11 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         visit(idea_path)
         assert "réserv" not in driver.find_element(By.ID, "main-content").text.lower()
         check_form_layout()
+        field("Nom").clear()
+        field("Nom").send_keys("Brouillon idée")
+        field("Prix").send_keys("x" * 256)
+        submit(field("Nom"))
+        assert field("Nom").get_attribute("value") == "Brouillon idée"
         delete = tab_to(".management-page button[name='delete']")
         delete.send_keys(Keys.ENTER)
         dialog = driver.find_element(By.ID, "management-confirm")
@@ -854,7 +918,7 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         delete.send_keys(Keys.ENTER)
         dialog.find_element(By.CSS_SELECTOR, "[data-confirm-cancel]").click()
         assert not dialog.is_displayed() and driver.switch_to.active_element == delete
-        assert field("Nom").get_attribute("value") == "Idée de vérification"
+        assert field("Nom").get_attribute("value") == "Brouillon idée"
         driver.execute_cdp_cmd("Emulation.setScriptExecutionDisabled", {"value": True})
         visit(idea_path)
         assert not driver.find_element(By.CSS_SELECTOR, ".confirmation-js[name='delete']").is_displayed()
@@ -901,7 +965,11 @@ def run(layout_only=False, edit_layout=False, identity_layout=False):
         login("modified", changed_password)
         visit("/pages/modif-listes/?" + list_query)
         field("Nom").clear()
+        driver.execute_script("arguments[0].form.noValidate = true", field("Nom"))
+        submit(field("Nom"))
+        assert field("Nom").get_attribute("value") == ""
         driver.find_element(By.CSS_SELECTOR, "button.confirmation-js[name='delete']").click()
+        assert "Liste de verification &copy;" in driver.find_element(By.ID, "management-confirm").text
         driver.find_element(By.CSS_SELECTOR, "#management-confirm [data-confirm-accept]").click()
         WebDriverWait(driver, 10).until(lambda _: urlsplit(driver.current_url).path == "/pages/listes/")
         assert "Liste de verification &copy;" not in body()
